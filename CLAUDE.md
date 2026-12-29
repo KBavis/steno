@@ -15,7 +15,7 @@ A layered system for building software with AI agents: the whole agentic develop
 - **One issue, one PR.** Every PR closes exactly one issue (`Closes #n`). Work that isn't agreed in an issue or a design thread gets no PR.
 - **Small enough to review in one sitting:** under about 400 changed lines, tests included. A pure deletion may be bigger if it does only one thing. Bigger work is split into sub-issues.
 - **The PR carries context:** what changed and why, what to review (files in reading order), and how it was tested. Explanations of how things work happen in chat, not in the PR.
-- **The owner merges.** Claude opens PRs, never merges them, and never pushes to `main`.
+- **During the proof of concept, Claude may merge pull requests in this repository** once checks pass and there are no conflicts, with a merge commit. The owner said so, and it covers this repository only. Claude still never pushes straight to `main`.
 - **Status follows the PR:** an open PR moves its issue to In Review; merging moves it to Done.
 - **Branches:** `type/short-name`, matching the issue's type label (`feature`, `bug`, `refactor`, `docs`, `design`).
 - **The repository is public and generic.** Nothing from any real organization goes in, ever: no names, context, settings, evals, or results. That covers files, commit messages, branch names, issues, and pull requests. It all lives in a private folder outside this repository. Git ignores `organizations/` and `systems/` here as a safety net, so never use `git add --force` on them. Use made-up examples.

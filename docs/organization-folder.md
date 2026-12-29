@@ -1,6 +1,6 @@
 # The organization folder
 
-Where Steno keeps what it knows about one real organization. **Planned, not built.**
+Where Steno keeps what it knows about one real organization. **A first version is built, but hasn't had a full real run yet.**
 
 > **In one minute**
 > - It's a private folder **outside** this repository, and the plugin is told where it is.

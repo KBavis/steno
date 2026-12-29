@@ -1,6 +1,6 @@
 # Onboarding
 
-How Steno learns about an organization. **Planned, not built. Everything on this page is proposed.**
+How Steno learns about an organization. **A first version is built, but hasn't had a full real run yet. Everything on this page is proposed.**
 
 > **In one minute**
 > - Agents look things up first, and ask a person only what they couldn't find.
