@@ -31,11 +31,17 @@ A yes names the route: this line, this effect, this person. "It might break some
 
 A guess can make a change risky. It can't be the reason a change is simple.
 
-**Unclear isn't risky.** If the request is too vague to rate, ask what you need to know, or agree to it as `unclear` and say what is unclear. The finished change settles it. If that can't, it's risky, and you ask one question.
+**An unclear request is risky.** Say what is unclear, and ask one question. The finished change can't lower it. We start too cautious and loosen over time.
 
 **It's decided twice:** from the request, and again by the checker once the tests have run. If something that matters couldn't be tested, that alone can make it risky. Good tests never make a risky change simple. A small change can still do great damage, and a big one can be harmless.
 
 **Several unrelated changes at once** are rated separately, and the highest counts. Suggest splitting them.
+
+**Use history.** Before the first rating, look at the organization's incidents, then its change records, then the code's history, pull requests and tickets.
+
+- A related incident makes it risky, and at least a `once-over` that names the incident.
+- A close match to an earlier change saves you time. Name it, say what differs and how it turned out. It doesn't lower the rating or skip a check, and copied code can carry a copied mistake.
+- If one kind of change keeps going well, you can suggest a lighter check for it. The person decides, and one bad outcome puts it back. This never covers the "always risky" list.
 
 ## 2. What the person does
 

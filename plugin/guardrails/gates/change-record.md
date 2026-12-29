@@ -20,4 +20,4 @@ _Not filled in yet._
 
 ## 5. Decision
 
-Merging the pull request is the decision. Add a dated line here if the risk rating was wrong, or if it was undone or caused a problem.
+Merging the pull request is the decision. Add dated lines here: `Outcome:` unknown, good so far (and how long it has been live), or bad (and what happened), and whether the risk rating was wrong.

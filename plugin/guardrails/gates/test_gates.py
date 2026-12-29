@@ -155,14 +155,6 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(self.run_("gh pr create"), "deny")
         self.assertIn("privacy", self.reason)
 
-    def test_unclear_is_settled_by_the_check(self):
-        self.agree("unclear")
-        self.assertEqual(self.edit(), "pass")
-        self.check(risk="risky")
-        self.assertEqual(self.run_("gh pr create"), "deny")
-        self.agree("risky")
-        self.assertEqual(self.run_("gh pr create"), "pass")
-
     def test_a_risky_file_needs_a_risky_yes(self):
         self.agree()
         self.assertEqual(self.edit("src/auth/login.js"), "deny")

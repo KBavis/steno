@@ -29,8 +29,8 @@ TOOLS = [
          "title": TEXT, "request": {**TEXT, "description": "What they asked for, in their own words"},
          "goal": {**TEXT, "description": "What you think they want, in a sentence or two"},
          "done_when": {**TEXT, "description": "Results someone could observe"},
-         "risk": {"enum": ["simple", "risky", "unclear"]},
-         "why": {**TEXT, "description": "Why, in one or two lines. For unclear, what is unclear"}, "person": LOOK,
+         "risk": RISK,
+         "why": {**TEXT, "description": "Why it is simple or risky, in one or two lines"}, "person": LOOK,
          "plan": {**TEXT, "description": "Short: what it touches, what depends on that, what you looked up with sources, "
                   "what you couldn't see, and what you're leaving alone"},
          "undo": {**TEXT, "description": "How to undo it, and what that can't fix"},
