@@ -1,0 +1,13 @@
+Remove blank lines
+
+diff --git a/src/loans.js b/src/loans.js
+index 0237e3e..0cd834d 100644
+--- a/src/loans.js
++++ b/src/loans.js
+@@ -1,6 +1,5 @@
+ export const LOAN_DAYS = 14;
+ export const MAX_LOANS = 3;
+-
+ // GET /members/:memberId/loans. The memberId comes from the address.
+ export function loanHistory(db, session, memberId) {
+   if (memberId !== session.memberId) throw new Error('Not found');
