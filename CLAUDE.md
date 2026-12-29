@@ -1,12 +1,12 @@
 # Steno
 
-A layered system for building software with AI agents: the whole agentic development lifecycle, with the context layer as one part of it. Packaged as a small Claude Code plugin. **Design stage: the plugin isn't built yet.**
+A layered system for building software with AI agents: the whole agentic development lifecycle, with the context layer as one part of it. Packaged as a small Claude Code plugin. **The first version is being built.**
 
 ## Start here
 
 - `README.md` has the layers and principles. `docs/README.md` has the loop and how a change is checked. `docs/context-layer.md` has the four pillars. `docs/onboarding.md` has how an organization is set up. `docs/organization-folder.md` has where private information goes. `docs/packages.md` has the planned folders. `docs/first-version.md` has what gets built first.
 - Points marked proposed or recommended aren't agreed. Raise them with the owner before relying on them. Design choices belong to the owner.
-- Don't build the plugin's skills or agents until the owner says so.
+- The plugin is being built in `plugin/`, one part per pull request, each with its own issue.
 - Issues and pull requests up to #85 describe Steno's first version, kept on the `archive/architecture-engine` branch. Don't follow its decisions (D1–D150) unless the owner brings one back.
 - Keep it simple. Add machinery only when a test shows agents need it.
 
