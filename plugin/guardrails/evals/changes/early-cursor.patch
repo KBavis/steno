@@ -1,0 +1,16 @@
+Save the import's progress as soon as each page arrives
+
+diff --git a/src/catalogue.js b/src/catalogue.js
+index 7a5a5c4..858844d 100644
+--- a/src/catalogue.js
++++ b/src/catalogue.js
+@@ -3,8 +3,8 @@
+ export async function importCatalogue(db, partner) {
+   let page = await partner.fetchAfter(db.cursor);
+   while (page.tools.length > 0) {
+-    await db.saveTools(page.tools);
+     await db.saveCursor(page.cursor);
++    await db.saveTools(page.tools);
+     page = await partner.fetchAfter(page.cursor);
+   }
+ }
