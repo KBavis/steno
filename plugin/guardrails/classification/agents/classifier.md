@@ -47,6 +47,7 @@ You collect facts about one change. A script decides the risk. You get the path 
   - `tests-added`: only new tests.
   - `tests-edited`: no test is removed or skipped, and no check is removed, loosened, or given a new expected answer.
   - `refactor`: the compiled program is identical. For a rename, undoing it leaves no difference, and nothing outside the change uses the old name, such as a column, web address, or field.
+- **area:** the entry ends with three lines. "Worst case" fills `harm`, "Noticed" fills `notice`, and "Fallback" fills `fallback`, where only "yes" means true. A missing line means `unknown`, and no fallback.
 - **update_checked:** true only if the record shows the release was read, its impact worked out, and the main flow run in a test environment, and nothing breaks.
 - **open_risks:** how many in section 6 have no sign-off.
 - **When unsure,** say `unknown` or `unclear`. That asks for a deeper look, which is the safe mistake.
