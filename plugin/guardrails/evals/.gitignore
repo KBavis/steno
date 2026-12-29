@@ -1,1 +1,4 @@
 results/
+# Evals about your own systems never go into git. See private/README.md
+/private/*
+!/private/README.md
