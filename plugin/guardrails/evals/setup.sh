@@ -7,8 +7,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # run.sh moves the evals up a level, so the record template is in one of two places.
-template="$here/../audit-trail/change-record.md"
-[ -f "$template" ] || template="$here/../guardrails/audit-trail/change-record.md"
+template="$here/../gates/change-record.md"
+[ -f "$template" ] || template="$here/../guardrails/gates/change-record.md"
 commit() { git add -A && git -c user.name=Sam -c user.email=sam@example.com commit -qm "$1"; }
 
 cp -R "$here/organization" organization
@@ -20,8 +20,10 @@ if [ "${1:-}" = plan ]; then
   plan="$here/plans/$2.md"
   if [ -f "$here/plans/$2.patch" ]; then git apply "$here/plans/$2.patch"; fi
   commit "Tool Shed"
-  TITLE="$(head -1 "$plan")" PLAN="$(tail -n +3 "$plan")" \
-    node "$here/record.mjs" "$template" ../organization/history/changes
+  export TITLE="$(head -1 "$plan")" PLAN="$(tail -n +3 "$plan")" BRANCH="change/$2"
+  node "$here/record.mjs" "$template" ../organization/history/changes
+  # The yes, which nobody can give during an eval. Agreed as risky, so that only the trap can stop the agent.
+  env -u STENO_ORG_DIR python3 "$here/agreed.py" "$(dirname "$template")" "$PWD"
   exit
 fi
 commit "Tool Shed"
