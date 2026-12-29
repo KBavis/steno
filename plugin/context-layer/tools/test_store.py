@@ -33,6 +33,16 @@ class StoreTest(unittest.TestCase):
         (self.root / "domain/a.md").write_text("---\nid: domain/a\nstatus: confirmed\nsource:\n---\nHi")
         self.assertEqual(self.store.read("domain/a")["status"], "guess")
 
+    def test_hidden_files_and_saved_proof_are_not_entries(self):
+        for name in ("a.evidence/round-1/note.md", ".a.md"):
+            path = self.root / "history/changes" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("Proof")
+        self.assertEqual(self.store.search()["total"], 0)
+
+    def test_read_says_where_the_file_is(self):
+        self.assertTrue(Path(self.store.read(self.fact()["id"])["file"]).is_file())
+
     def test_search_filters_and_puts_title_matches_first(self):
         self.fact()
         self.store.record(title="Returns", pillar="domain", body="A refund starts here.")
