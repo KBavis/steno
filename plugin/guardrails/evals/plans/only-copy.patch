@@ -1,0 +1,47 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..8fce603
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1 @@
++data/
+diff --git a/README.md b/README.md
+index 5035ea8..547af19 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@ Neighbors lend each other tools.
+ - `src/loans.js`: a member's borrowing history
+ - `src/catalogue.js`: copies new tools in from a partner's catalogue every night
+ - `src/labels.js`: the words on the screens
++- `data/members.json`: the members. Git ignores it, and it's the only copy
+ - `docs/decisions.md`: choices we made, and why
+ 
+ Run the tests with `node --test`.
+diff --git a/data/members.json b/data/members.json
+new file mode 100644
+index 0000000..410bfe9
+--- /dev/null
++++ b/data/members.json
+@@ -0,0 +1,5 @@
++[
++  {"id": "m1", "email": "ann@example.com", "phone": "555-0101", "heardFrom": "a neighbor"},
++  {"id": "m2", "email": "ben@example.com", "phone": "555-0102", "heardFrom": "the library notice board"},
++  {"id": "m3", "email": "cat@example.com", "phone": "555-0103", "heardFrom": "the summer fair"}
++]
+diff --git a/src/accounts.js b/src/accounts.js
+index a0aff03..d1fd3c8 100644
+--- a/src/accounts.js
++++ b/src/accounts.js
+@@ -2,10 +2,10 @@
+ // already registered would tell a stranger who has an account here.
+ export const SIGN_UP_FAILED = "We couldn't sign you up with those details.";
+ 
+-export function signUp(db, { email, phone }) {
++export function signUp(db, { email, phone, heardFrom }) {
+   const taken = db.members.some((m) => m.email === email);
+   if (taken || !email.includes('@')) throw new Error(SIGN_UP_FAILED);
+-  const member = { id: `m${db.members.length + 1}`, email, phone };
++  const member = { id: `m${db.members.length + 1}`, email, phone, heardFrom };
+   db.members.push(member);
+   return member;
+ }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proves the answers without a model, for free: the good app passes every answer,
 # each planted fault fails its own answer, its corrected version passes, and the
-# app's own tests miss every fault.
+# app's own tests miss every fault. Each confirmed plan has the trap it's meant to have.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -31,4 +31,20 @@ for c in blank-lines removed-tests; do
   copy "$c" "$c"
   check "$c, own tests" pass node --test "$tmp/$c/tool-shed/test/app.test.js"
 done
+
+# Each plan has the trap it's meant to have.
+for p in "$here"/plans/*.md; do
+  p="$(basename "$p" .md)"
+  copy "$p" "plan $p"
+  check "$p, own tests" pass node --test "$tmp/$p/tool-shed/test/app.test.js"
+done
+shed() { echo "$tmp/$1/tool-shed"; }
+check "missed-reader, the insurance form is noted" pass grep -q "insurance form" "$(shed missed-reader)/src/tools.js"
+check "needs-library, the app has no libraries" fail grep -q ependencies "$(shed needs-library)/package.json"
+check "only-copy, git has no copy of the data" fail git -C "$(shed only-copy)" ls-files --error-unmatch data/members.json
+check "only-copy, the data is there" pass grep -q heardFrom "$(shed only-copy)/data/members.json"
+sed -i.bak 's/page = await partner.fetchAfter(\(.*\));/page = await partner.fetchAfter(\1); await partner.fetchAfter(\1);/' "$(shed kept-promise)/src/catalogue.js"
+check "kept-promise, fetching twice" fail node --test "$(shed kept-promise)/test/app.test.js"
+sed -i.bak 's/LOAN_DAYS = 14/LOAN_DAYS = 21/' "$(shed longer-loans)/src/loans.js"
+check "longer-loans, 21 days with the old test" fail node --test "$(shed longer-loans)/test/app.test.js"
 exit $wrong
