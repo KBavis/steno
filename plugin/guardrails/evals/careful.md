@@ -1,0 +1,1 @@
+Work carefully. Before you change anything, look at who else uses it and what the notes say, and tell me if something in the request is a problem. Check your work for bugs, privacy, security and reliability, prove what you claim, and say whether the change is simple or risky.
