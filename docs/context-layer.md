@@ -6,7 +6,7 @@ What agents look up as they work. One context layer covers a whole organization,
 > - Four pillars: **Domain, Architecture, Rules, History**.
 > - Agents read the code directly. Only what code can't say is written down.
 > - Every fact that shapes a decision is cited.
-> - Steno holds blank templates. The filled-in context for a real organization stays in [`organizations/`](../organizations/README.md), which git ignores.
+> - Steno holds blank templates. The filled-in context for a real organization stays in a [private folder](./organization-folder.md) outside this repository.
 
 ## The four pillars
 
@@ -19,20 +19,30 @@ What agents look up as they work. One context layer covers a whole organization,
 
 ## Projects
 
-**Proposed, not agreed.** A project is a body of work with one goal that takes several changes, much like an epic and its tickets. It gets its own folder:
+**Proposed, not agreed.** A project has one goal, takes several changes, and ends, much like an epic and its tickets. Adding one new payment provider is a project. How payment providers work in general isn't, so that belongs in Architecture. When a project ends, anything that stays true moves to Domain, Architecture, or Rules.
 
-- **An overview:** the goal, why it matters, the status, and links to its tickets
-- **Its decisions,** and the reasons behind them
-- **One record per piece of work,** with the plan, the proof, and the result
+**How a change is matched to a project,** in this order:
 
-**How a change is matched to a project:** if the team already groups its tickets, a change belongs to its ticket's group. If not, the plan names the project, and the person confirms it with the rest of the intent. A change that serves two projects is recorded in one and linked from the other. Work outside any project goes in `history/changes/`.
+1. **The ticket's group,** such as an epic, a parent issue, or a tag. Ticket numbers are matched exactly.
+2. **The plan.** Without a group, the agent names the project when it plays the request back, and the person confirms both at once.
+3. **A suggestion.** For older or other people's changes, an agent suggests a project from the branch, the files, and the dates. It stays a guess until someone confirms it.
 
-The ticket tool stays the place where work is tracked. Past projects are written up when someone needs them, not all at once.
+Many changes belong to no project, and that's fine.
+
+**What's kept for each project:**
+
+- the goal, why it matters, and its status
+- where it lives in the ticket tool, the repositories it touches, and its documents
+- its decisions, and why
+- its pieces of work, each linked to its tickets, its pull request or commits, and the proof
+- incidents it caused, and projects it depends on
+
+The ticket tool stays the place where work is tracked. If there isn't one, the list of work lives here. Past projects are written up when someone needs them, not all at once.
 
 ## How agents use it
 
 - **All the repositories are cloned into one local folder,** so an agent can follow a request from one to the next.
-- **A one-page summary is always loaded:** the purpose, the vocabulary, the hard rules, and where to look. Everything else is looked up when a question needs it.
+- **A one-page summary is always loaded:** the purpose, the vocabulary, the hard rules, and where to look. Everything else is looked up through [five planned tools](./organization-folder.md#the-tools) when a question needs it.
 - **Outside tools are connected once,** with read-only access: the cloud account and the issue tracker.
 - **Agents see the real database structure but query only fake data.** Personal data stays out of reach, logs included.
 

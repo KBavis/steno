@@ -1,11 +1,11 @@
 # Packages
 
-How the folders follow the system's [layers](../README.md#the-layers). **Planned and proposed; none of these are built yet.** Two points are open: a better name for `trust/`, and whether what Steno knows about an organization is kept as files or in a database that agents reach through tools.
+How the folders follow the system's [layers](../README.md#the-layers). **Planned, not built.** The names of the three main folders are agreed. What's inside each one is proposed.
 
 > **In one minute**
-> - Three folders hold the parts agents use: `context-layer/`, `agentic-sdlc/`, and `trust/`.
+> - Three folders hold the parts agents use: `context-layer/`, `agentic-sdlc/`, and `guardrails/`.
 > - They ship as one Claude Code plugin, so there's one thing to install.
-> - Everything in them is generic. What's true of a real organization lives in `organizations/`, which git ignores.
+> - Everything in them is generic. What's true of a real organization lives in a private folder outside this repository.
 
 ## From layers to folders
 
@@ -14,8 +14,8 @@ How the folders follow the system's [layers](../README.md#the-layers). **Planned
 | **You** | No folder. The points where a person decides are written into the loop |
 | **Parallel threads** | No folder. The limit on waiting changes is in each organization's settings |
 | **The loop** | `agentic-sdlc/` |
-| **What makes it trustworthy** | `trust/` |
-| **The context layer** | `context-layer/` for how it works, `organizations/` for what it knows |
+| **What makes it trustworthy** | `guardrails/` |
+| **The context layer** | `context-layer/` for how it works, the private [organization folder](./organization-folder.md) for what it knows |
 | **What it runs on** | `plugin/`, which wraps the three folders for Claude Code |
 
 ## Folders
@@ -26,6 +26,7 @@ steno/
     context-layer/
       lookup/             finding things, citing them, keeping them current
       onboarding/         setting up an organization, or one part of it again
+      tools/              the five tools that reach the organization folder
       connections/        read-only access to outside tools
       templates/          blank pages for the four pillars, settings, and projects
     agentic-sdlc/
@@ -34,13 +35,12 @@ steno/
       verification/       checks, the four reviews, and testing each finding
       release/            merging and deploying
       monitoring/         watching after a deploy, alerts, incidents
-    trust/
+    guardrails/
       classification/     does a person need to look, and why
       documentation/      page updates and the one-minute note
       audit-trail/        each change's record
       permissions/        what agents may and may not do
       evals/              tests of how well all of this works
-  organizations/          git ignores this; see its README
   docs/
 ```
 
@@ -52,6 +52,6 @@ Two small manifest files for Claude Code aren't shown. Three limits come from th
 
 ## Keeping real organizations out
 
-[`organizations/`](../organizations/README.md) sits outside `plugin/`, so installing or sharing the plugin never includes it. Git ignores everything in it by default.
+The [organization folder](./organization-folder.md) is outside this repository, so installing or sharing Steno never includes it. If one is ever created here by mistake, git ignores top-level folders named `organizations/` and `systems/`.
 
-**Recommended, not built:** a check before each commit that blocks a private list of words, such as company and product names. The list itself stays in `organizations/`. Ignoring a folder doesn't stop someone typing a real name into a page, and this would.
+**Recommended, not built:** a check before each commit that blocks a private list of words, such as company and product names. The list itself stays in the organization folder. Keeping a folder elsewhere doesn't stop someone typing a real name into a page, and this would.
