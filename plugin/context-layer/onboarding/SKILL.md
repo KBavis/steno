@@ -1,11 +1,18 @@
 ---
 name: onboarding
-description: Set up Steno for an organization, or redo one part of that setup, such as a connection, a rule or how projects are grouped. Use when an organization folder is new, when settings.md is missing, or when the person wants to change an earlier setup answer.
+description: Set up Steno for an organization, add a system to it later, or redo one part of that setup. Use when an organization folder is new, when settings.md is missing, when there's a new system or repo, or when the person wants to change an earlier setup answer.
 ---
 
 # Onboarding
 
-Teach Steno about one organization: its limits, tools, business and rules. The questions, their choices and what each answer sets up are in [questions.json](questions.json). That file is the main version, so never ask from memory. `flow.py` picks the next question and saves the answers.
+Teach Steno about one whole organization, not one repository. An organization has one or more **systems**, and a system is one or more repos that run and get released together.
+
+- **Asked once, for the organization:** what it does, limits, repos, tickets, docs, business and rules.
+- **Answered per system:** hosting, database, checks and releases.
+
+If the person names only one repo, still start with the organization, and ask which other repos belong to it.
+
+The questions, their choices and what each answer sets up are in [questions.json](questions.json). That file is the main version, so never ask from memory. `flow.py` picks the next question and saves the answers.
 
 Run it from any folder, by its full path, with `python3` (or `python` on Windows):
 
@@ -18,7 +25,7 @@ If that path wasn't filled in, use the `flow.py` next to this file. Below, `flow
 ## Before you start
 
 - `STENO_ORG_DIR` must point to the organization's private folder, outside the Steno repository. If it isn't set, ask the person where the folder should be.
-- Connect and read nothing until the **Limits** questions are answered.
+- The first question is what the organization is called and what it does. Connect and read nothing until the **Limits** questions after it are answered.
 
 ## The loop
 
@@ -28,6 +35,26 @@ If that path wasn't filled in, use the `flow.py` next to this file. Below, `flow
 4. Do what `do_now` says. Add each item in `add_gaps` with the `gaps` tool. The answer also contains the next question.
 
 Repeat until it says `done`. If it says `stopped`, connect nothing. If the person wasn't sure, offer to draft a short message to whoever can decide.
+
+## Systems
+
+At `system-list`, read just enough of each repo to see how they group, then show the person your draft: each system, its repos, and why they belong together. Name any repo that fits nowhere. After they've corrected it, save each system, then the question:
+
+```
+flow.py system online-shop --name "Online shop" --repos shop-web,shop-api --by "<their name>"
+flow.py answer system-list --text "<what they confirmed>" --by "<their name>"
+```
+
+For a question with `per: system`, `for_systems` lists the systems that still need an answer. **Ask it once for all of them, not once per system:** show your guess for each, and ask what's wrong. Save systems that share an answer together, and the others separately:
+
+```
+flow.py answer hosting aws --system online-shop,billing --by "<their name>"
+flow.py answer hosting elsewhere --text "A server in the warehouse" --system stock --by "<their name>"
+```
+
+With one system, leave `--system` out and don't mention systems again. If there's an `earlier_answer`, it was given before the systems were listed. Use it as your guess.
+
+**Adding a system later:** if its repos aren't in the `repos` answer, add them there and clone them. Then run `flow.py system`, and follow the loop, which asks only that system's questions. Look at only its repos, draft its entries, and go through its areas with the person.
 
 ## How to ask
 
@@ -60,7 +87,7 @@ Read only what the answers allow, and only with read-only access. Draft entries 
 - **Rules:** what every change must respect
 - **History:** how work is grouped, and the projects and incidents you can find
 
-**Main areas.** Also write one Architecture entry for each main area of the system, such as sign-up or billing. Say what it does and which files it covers, then end with these three lines, each followed by a short reason:
+**Main areas.** Also write one Architecture entry for each main area of the system, such as sign-up or billing. Say what it does, which system it's in, and which files it covers, then end with these three lines, each followed by a short reason:
 
 ```
 Worst case: serious. Customers are charged twice.
@@ -99,14 +126,16 @@ When it's done, `next` lists `ask_later`: questions with no answer yet, each wit
 
 1. Run `flow.py status` and show what's set.
 2. To change one answer, run `flow.py show <id>`, ask it, and save the new answer over the old one.
-3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. Sections are `limits`, `connections`, `look`, `team`, `domain`, `rules`, `history` and `test`.
+3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. For one system only, add `--system <id>`. Sections are `organization`, `limits`, `connections`, `systems`, `look`, `team`, `domain`, `rules`, `history` and `test`.
+
+To correct a system's name or repos, run `flow.py system` again with the same id. To remove one, ask first, then run `flow.py drop-system <id>`.
 
 If a new answer makes a later one wrong, such as a different issue tracker, that later question is asked again. Close gaps that no longer apply. After changing a connection, look at that source again and update its entries.
 
 ## What it writes
 
-- `settings.md`: only the part between the onboarding markers. Anything else in that file stays as it is.
-- `onboarding.json`: each answer, who gave it, and when.
+- `settings.md`: only the part between the onboarding markers. The organization's settings come first, then a part for each system with its repos. Anything else in that file stays as it is.
+- `onboarding.json`: the systems, and each answer, who gave it, and when.
 
 If a setting is missing, take the careful reading: don't connect, and only a person merges.
 

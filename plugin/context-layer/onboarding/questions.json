@@ -1,8 +1,10 @@
 {
-  "about": "The main version of the onboarding flow. Order here is the order asked. To move a question, change its section. A section with when=later is asked the first time a change needs it.",
+  "about": "The main version of the onboarding flow. Order here is the order asked. To move a question, change its section. A section with when=later is asked the first time a change needs it. A question with per=system gets an answer for each system. The rest are asked once for the organization.",
   "sections": [
+    {"id": "organization", "title": "The organization", "when": "start"},
     {"id": "limits", "title": "Limits", "when": "start"},
     {"id": "connections", "title": "Connections", "when": "start"},
+    {"id": "systems", "title": "The systems", "when": "start"},
     {"id": "look", "title": "Agents look and draft", "when": "start"},
     {"id": "team", "title": "How the team works", "when": "start"},
     {"id": "domain", "title": "The business", "when": "start"},
@@ -12,6 +14,12 @@
     {"id": "later", "title": "Can wait", "when": "later"}
   ],
   "questions": [
+    {
+      "id": "about", "section": "organization", "kind": "draft", "setting": "organization",
+      "ask": "What's the organization called, and what does it do? A sentence or two is enough.",
+      "decides": "What agents look for in everything they read next",
+      "guess": "Nothing yet, and read nothing yet. Just ask"
+    },
     {
       "id": "may-read", "section": "limits", "kind": "one", "setting": "runs-in",
       "ask": "May Claude read this organization's code, tickets and docs?",
@@ -55,7 +63,7 @@
     },
     {
       "id": "repos", "section": "connections", "kind": "one", "setting": "repos",
-      "ask": "Which repos should agents see?",
+      "ask": "Which of the organization's repos should agents see?",
       "ask_if": {"code": ["github", "bitbucket"]},
       "decides": "Which repos get cloned",
       "options": [
@@ -74,48 +82,6 @@
       ]
     },
     {
-      "id": "hosting", "section": "connections", "kind": "one", "setting": "hosting",
-      "ask": "Where does the system run?",
-      "decides": "How agents see the live setup",
-      "options": [
-        {"value": "aws", "label": "AWS", "set": "AWS"},
-        {"value": "elsewhere", "label": "Somewhere else", "set": "deployment files only", "needs_text": "Where", "gap": "Live settings can't be seen, only the deployment files"}
-      ]
-    },
-    {
-      "id": "infrastructure-code", "section": "connections", "kind": "one", "setting": "infrastructure-code",
-      "ask": "Where is the AWS setup written as code?",
-      "ask_if": {"hosting": ["aws"]},
-      "decides": "The source for infrastructure. Changes to it are high risk",
-      "options": [
-        {"value": "repo", "label": "In one of the repos", "set": "repo", "needs_text": "Which one. Suggest it from a scan"},
-        {"value": "by-hand", "label": "It was set up by hand", "set": "none", "gap": "The AWS setup isn't written down anywhere as code"}
-      ]
-    },
-    {
-      "id": "aws-access", "section": "connections", "kind": "one", "setting": "aws-access",
-      "ask": "Connect to AWS now, read-only?",
-      "ask_if": {"hosting": ["aws"]},
-      "decides": "Whether agents can check live settings and alerts",
-      "options": [
-        {"value": "yes", "label": "Yes", "set": "read-only role", "then": "Give the person a small read-only permission list to ask for. Test that reading a setting works and reading stored data is refused."},
-        {"value": "later", "label": "Later", "set": "none", "gap": "No read-only AWS access yet"}
-      ]
-    },
-    {
-      "id": "database", "section": "connections", "kind": "many", "setting": "database-structure",
-      "ask": "Where can agents see the database structure?",
-      "decides": "Where agents look up tables and columns. Never production",
-      "exclusive": ["no-database"],
-      "options": [
-        {"value": "code", "label": "In the code", "set": "code"},
-        {"value": "document", "label": "In a document", "set": "document", "needs_text": "Where it is", "then": "List where it disagrees with the code."},
-        {"value": "development", "label": "In a development database with fake data", "set": "development copy", "then": "Check that the data is fake and that it has no route to production."},
-        {"value": "only-production", "label": "Only in production", "set": "export made by a person", "then": "Ask a person to export the structure without any records. Never connect.", "gap": "The database structure still has to be exported by a person, without records"},
-        {"value": "no-database", "label": "There's no database", "set": "none"}
-      ]
-    },
-    {
       "id": "docs", "section": "connections", "kind": "many", "setting": "docs",
       "ask": "Where are the written docs?",
       "decides": "What agents read before asking anything else",
@@ -127,8 +93,58 @@
       ]
     },
     {
+      "id": "system-list", "section": "systems", "kind": "draft",
+      "ask": "This is how I think the repos group into systems. What's wrong or missing?",
+      "decides": "Which questions are asked per system, and which repos each answer covers",
+      "guess": "A system is one or more repos that run and get released together for one purpose. Read each repo's README, deployment files and links to other repos. List a shared library under every system that uses it. Name any repo that fits nowhere. One system is a fine answer"
+    },
+    {
+      "id": "hosting", "section": "systems", "per": "system", "kind": "one", "setting": "hosting",
+      "ask": "Where does it run?",
+      "decides": "How agents see the live setup",
+      "guess": "The deployment files",
+      "options": [
+        {"value": "aws", "label": "AWS", "set": "AWS"},
+        {"value": "elsewhere", "label": "Somewhere else", "set": "deployment files only", "needs_text": "Where", "gap": "Live settings can't be seen, only the deployment files"}
+      ]
+    },
+    {
+      "id": "infrastructure-code", "section": "systems", "per": "system", "kind": "one", "setting": "infrastructure-code",
+      "ask": "Where is the AWS setup written as code?",
+      "ask_if": {"hosting": ["aws"]},
+      "decides": "The source for infrastructure. Changes to it are high risk",
+      "options": [
+        {"value": "repo", "label": "In one of the repos", "set": "repo", "needs_text": "Which one. Suggest it from a scan"},
+        {"value": "by-hand", "label": "It was set up by hand", "set": "none", "gap": "The AWS setup isn't written down anywhere as code"}
+      ]
+    },
+    {
+      "id": "aws-access", "section": "systems", "per": "system", "kind": "one", "setting": "aws-access",
+      "ask": "Connect to AWS now, read-only?",
+      "ask_if": {"hosting": ["aws"]},
+      "decides": "Whether agents can check live settings and alerts",
+      "options": [
+        {"value": "yes", "label": "Yes", "set": "read-only role", "then": "Give the person a small read-only permission list to ask for. Test that reading a setting works and reading stored data is refused."},
+        {"value": "later", "label": "Later", "set": "none", "gap": "No read-only AWS access yet"}
+      ]
+    },
+    {
+      "id": "database", "section": "systems", "per": "system", "kind": "many", "setting": "database-structure",
+      "ask": "Where can agents see the database structure?",
+      "decides": "Where agents look up tables and columns. Never production",
+      "guess": "Migrations, or the classes that match tables",
+      "exclusive": ["no-database"],
+      "options": [
+        {"value": "code", "label": "In the code", "set": "code"},
+        {"value": "document", "label": "In a document", "set": "document", "needs_text": "Where it is", "then": "List where it disagrees with the code."},
+        {"value": "development", "label": "In a development database with fake data", "set": "development copy", "then": "Check that the data is fake and that it has no route to production."},
+        {"value": "only-production", "label": "Only in production", "set": "export made by a person", "then": "Ask a person to export the structure without any records. Never connect.", "gap": "The database structure still has to be exported by a person, without records"},
+        {"value": "no-database", "label": "There's no database", "set": "none"}
+      ]
+    },
+    {
       "id": "look", "section": "look", "kind": "step",
-      "ask": "Read every connected source and draft all four pillars. Ask nothing.",
+      "ask": "Read every connected source and draft all four pillars for the whole organization. Ask nothing.",
       "decides": "The best guesses for every question after this"
     },
     {
@@ -147,13 +163,13 @@
       ]
     },
     {
-      "id": "checks", "section": "team", "kind": "draft", "setting": "checks",
+      "id": "checks", "section": "team", "per": "system", "kind": "draft", "setting": "checks",
       "ask": "These are the checks and steps I found from code to production. Is this right?",
       "decides": "Which checks run on every change",
       "guess": "Automated checks, deployment files and recent PRs. Give the commands for each repo"
     },
     {
-      "id": "release", "section": "team", "kind": "one", "setting": "merging-and-releasing",
+      "id": "release", "section": "team", "per": "system", "kind": "one", "setting": "merging-and-releasing",
       "ask": "What makes a release go out?",
       "decides": "What agents may do on their own",
       "guess": "The deployment pipeline",
@@ -182,11 +198,11 @@
       "id": "risky-areas", "section": "domain", "kind": "draft", "setting": "risky-areas",
       "ask": "Which of these would hurt most if it broke tonight, and why?",
       "decides": "Which areas get a closer look",
-      "guess": "Show each main area from the draft with its worst case, how fast a mistake is noticed, and its fallback. Update and confirm each area entry the person agrees with"
+      "guess": "Show each main area from the draft, with its system, its worst case, how fast a mistake is noticed, and its fallback. Update and confirm each area entry the person agrees with"
     },
     {
       "id": "outsiders", "section": "domain", "kind": "draft", "setting": "outsiders",
-      "ask": "Which of these outsiders rely on the system, and is anyone missing?",
+      "ask": "Which of these outsiders rely on the organization's systems, and is anyone missing?",
       "decides": "What can't change without sign-off",
       "guess": "Offer the endpoints and integrations found in the code"
     },

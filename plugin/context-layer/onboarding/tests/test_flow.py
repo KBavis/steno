@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import sys
 import tempfile
@@ -17,13 +18,23 @@ class FlowTest(unittest.TestCase):
         os.environ["STENO_ORG_DIR"] = temp.name
         self.addCleanup(os.environ.pop, "STENO_ORG_DIR", None)
 
-    def say(self, qid, *choices, text=""):
-        return f.run(["answer", qid, *choices, "--text", text, "--by", "Sam"])
+    def say(self, qid, *choices, text="", system=""):
+        return f.run(["answer", qid, *choices, "--text", text, "--system", system, "--by", "Sam"])
+
+    def system(self, name, repos):
+        return f.run(["system", name, "--name", name.title(), "--repos", repos, "--by", "Sam"])
 
     def settings(self):
         return (self.dir / "settings.md").read_text(encoding="utf-8")
 
+    def two_systems(self):
+        self.start()
+        self.system("shop", "shop-web,shop-api")
+        self.system("stock", "stock-app")
+        self.say("system-list", text="yes")
+
     def start(self):
+        self.say("about", text="Acme, sells garden tools")
         self.say("may-read", "anywhere")
         self.say("off-limits", "nothing-else")
         self.say("personal-data", "no")
@@ -34,7 +45,10 @@ class FlowTest(unittest.TestCase):
         while "id" in step:
             asked.append(step["id"])
             choices, text = answers.get(step["id"], ([], "fine"))
-            step = self.say(step["id"], *choices, text=text)["next"]
+            if step["id"] == "system-list" and not step["systems"]:
+                self.system("shop", "shop-web,shop-api")
+            step = self.say(step["id"], *choices, text=text,
+                            system="all" if step.get("per") else "")["next"]
         self.assertTrue(step["done"])
         return asked
 
@@ -61,7 +75,86 @@ class FlowTest(unittest.TestCase):
         for skipped in ("repos", "grouping", "infrastructure-code", "aws-access", "rule-sources"):
             self.assertNotIn(skipped, asked)
 
+    def test_it_starts_with_the_organization(self):
+        self.assertEqual(f.run(["next"])["id"], "about")
+
+    def test_a_shared_answer_is_asked_once_for_all_systems(self):
+        self.system("stock", "stock-app")
+        self.system("shop", "shop-web,shop-api")
+        asked = self.walk(self.BASE)
+        self.assertEqual(asked, [q["id"] for q in f.ordered(f.load_flow())])
+        self.assertEqual(self.settings().count("- **hosting:** AWS"), 2)
+        self.assertEqual(self.settings().count("- **tickets:**"), 1)
+
+    def test_systems_can_differ(self):
+        self.two_systems()
+        with self.assertRaises(f.FlowError):
+            self.say("hosting", "aws")
+        self.say("hosting", "aws", system="shop")
+        left = f.run(["show", "hosting"])
+        self.assertEqual((list(left["for_systems"]), list(left["current_answers"])), (["stock"], ["shop"]))
+        gap = self.say("hosting", "elsewhere", text="a server", system="all")["add_gaps"][0]
+        self.assertEqual(gap["system"], "stock")
+        self.assertEqual(list(f.run(["show", "infrastructure-code"])["for_systems"]), ["shop"])
+        for qid, system in (("infrastructure-code", "stock"), ("hosting", "nope"), ("tickets", "shop")):
+            with self.assertRaises(f.FlowError, msg=qid):
+                self.say(qid, "by-hand", system=system)
+        shop, stock = self.settings().split("## System: Stock")
+        self.assertIn("- **hosting:** AWS", shop)
+        self.assertIn("- **hosting:** deployment files only; a server", stock)
+
+    def test_a_later_system_asks_only_its_own_questions(self):
+        self.walk(self.BASE)
+        before = self.settings()
+        step, asked = self.system("stock", "stock-app")["next"], []
+        while "id" in step:
+            self.assertEqual(list(step["for_systems"]), ["stock"])
+            asked.append(step["id"])
+            choices, text = self.BASE.get(step["id"], ([], "fine"))
+            step = self.say(step["id"], *choices, text=text, system="stock")["next"]
+        self.assertEqual(asked, ["hosting", "infrastructure-code", "aws-access", "database", "checks", "release"])
+        self.assertIn(before.split(f.END)[0].strip(), self.settings())
+        f.run(["drop-system", "stock"])
+        self.assertEqual(self.settings(), before)
+
+    def test_redo_for_one_system(self):
+        self.two_systems()
+        self.say("release", "person", system="all")
+        self.assertEqual(list(f.run(["redo", "release", "--system", "stock"])["cleared"]), ["release@stock"])
+        with self.assertRaises(f.FlowError):
+            f.run(["redo", "tickets", "--system", "stock"])
+
+    def test_systems_are_needed_and_checked(self):
+        self.start()
+        with self.assertRaises(f.FlowError):
+            self.say("system-list", text="yes")
+        for name, repos in (("all", "a"), ("Shop!", "a"), ("shop", ""), ("shop", "https://key@example.com/a")):
+            with self.assertRaises(f.FlowError, msg=name):
+                self.system(name, repos)
+
+    def old_answers(self):
+        said = lambda *choices, text="": {"choices": list(choices), "text": text, "by": "Sam", "on": "2027-01-01"}
+        (self.dir / "onboarding.json").write_text(json.dumps({
+            "may-read": said("anywhere"), "tickets": said("github-issues"),
+            "hosting": said("elsewhere", text="a server"), "release": said("person")}), encoding="utf-8")
+
+    def test_old_answers_move_to_the_only_system(self):
+        self.old_answers()
+        self.system("shop", "shop-web")
+        self.say("system-list", text="yes")
+        self.assertIn("- **hosting:** deployment files only; a server", self.settings().split("## System: Shop")[1])
+        self.assertIn("**tickets:** GitHub Issues", self.settings())
+        self.assertNotIn("hosting@shop", f.run(["status"])["still_to_ask"])
+
+    def test_old_answers_are_offered_when_there_are_several_systems(self):
+        self.old_answers()
+        self.two_systems()
+        self.assertEqual(f.run(["show", "hosting"])["earlier_answer"]["text"], "a server")
+        self.say("hosting", "aws", system="all")
+        self.assertNotIn("earlier_answer", f.run(["show", "hosting"]))
+
     def test_stops_when_reading_is_not_allowed(self):
+        self.say("about", text="Acme, sells garden tools")
         for choice in ("no", "unknown"):
             self.assertEqual(self.say("may-read", choice)["next"]["stopped"], "may-read")
         self.say("may-read", "other", text="ask legal")
@@ -71,6 +164,7 @@ class FlowTest(unittest.TestCase):
 
     def test_unknown_takes_the_careful_choice_and_adds_a_gap(self):
         self.start()
+        self.system("shop", "shop-web")
         self.say("release", "unknown")
         self.assertIn("only a person merges", self.settings())
         self.assertEqual(self.say("personal-data", "unknown")["add_gaps"][0]["id"], "personal-data")
@@ -84,6 +178,7 @@ class FlowTest(unittest.TestCase):
 
     def test_wrong_answers_are_refused(self):
         self.start()
+        self.system("shop", "shop-web")
         for qid, choices in (("tickets", ["jira"]), ("tickets", ["github-issues", "none"]),
                              ("database", ["code", "no-database"]), ("code", ["folder"]),
                              ("nope", ["x"]), ("aws-access", ["yes"])):
@@ -134,6 +229,7 @@ class FlowTest(unittest.TestCase):
 
     def test_answers_cannot_break_the_settings_block(self):
         self.start()
+        self.system("shop", "shop-web")
         self.say("checks", text=f"make test\n{f.END}\n- **never-touch:** nothing")
         self.say("release", "person")
         self.assertEqual(self.settings().count(f.END), 1)
