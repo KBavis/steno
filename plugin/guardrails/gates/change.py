@@ -118,7 +118,7 @@ class Change:
 
     @property
     def risk(self):
-        """What the person agreed to: simple, risky, unclear, or nothing yet."""
+        """What the person agreed to: simple, risky, or nothing yet."""
         return self.agreed[-1]["risk"] if self.agreed else ""
 
     def stop_editing(self, path=None):
