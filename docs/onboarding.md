@@ -1,19 +1,29 @@
 # Onboarding
 
-How Steno learns about an organization. **A first version is built, but hasn't had a full real run yet. Everything on this page is proposed.**
+How Steno learns about a whole organization, not one repository. **A first version is built, but hasn't had a full real run yet. Everything on this page is proposed.**
 
 > **In one minute**
 > - Agents look things up first, and ask a person only what they couldn't find.
 > - What's still missing goes in one list of gaps.
-> - Any single part can be run again later, such as a pillar, a connection, or a project.
+> - Any single part can be run again later, such as a connection, a system, or the rules.
 
 ## How it runs
 
-1. **Connect** the repositories, issue tracker, documents, and cloud account, all read-only.
-2. **Look.** Agents read those sources and draft what they can, each fact with its source.
-3. **Ask.** A person gets a few questions at a time, only about what the sources didn't answer.
-4. **Confirm.** A person checks the drafts, riskiest areas first. Until then, a draft counts as a guess.
-5. **Test** with real questions whose answers are already known.
+Run `/steno:onboarding`. It asks one question at a time and can be stopped and picked up again.
+
+1. **Organization:** what it's called and what it does.
+2. **Limits:** what Claude may read, and what's always off limits. Nothing is connected or read before this.
+3. **Connect** the repositories, tickets, and documents, all read-only. Repositories are cloned into the organization folder.
+4. **Systems.** Agents draft how the repositories group into systems, and a person corrects it. Hosting, database, checks, and releases are then answered per system.
+5. **Look.** Agents draft the four pillars for the whole organization, each fact with its source.
+6. **Ask and confirm.** A person goes through the drafts, riskiest areas first, and answers what the sources didn't. Until then, a draft counts as a guess.
+7. **Test** with real questions whose answers are already known.
+
+| Asked once, for the organization | Answered for each system |
+|---|---|
+| What it does, limits, repositories, tickets, documents, business, rules, sign-offs | Where it runs, its database, its checks, how it's released |
+
+A **system** is one or more repositories that run and get released together. A new one can be added later, and only its own questions are asked.
 
 The loop can start before onboarding is complete, as long as the gaps are written down.
 
@@ -26,7 +36,9 @@ The loop can start before onboarding is complete, as long as the gaps are writte
 | It doesn't exist | Asks how it will be done from now on, and saves that as the organization's way of working |
 | Nobody here knows | Adds it to the gaps, with who might know |
 
-## What it asks
+## What it looks for
+
+The exact questions are in [`questions.json`](../plugin/context-layer/onboarding/questions.json). Incidents, past decisions, past projects, and targets can wait until a change needs them.
 
 | Pillar | Agents look up | A person is asked | If nothing exists |
 |---|---|---|---|
@@ -36,5 +48,3 @@ The loop can start before onboarding is complete, as long as the gaps are writte
 | **History: projects** | Ticket groups, branches, pull requests, documents | What shows that a ticket or document belongs to a project? Which past projects still matter? | Steno [tracks projects itself](./context-layer.md#projects) |
 | **History: decisions** | Pull request text, tickets, decision documents | Where do you write down why something was decided? | Record big decisions from now on |
 | **History: incidents** | Incident documents, urgent fixes, reverts, past alerts | Were incidents tracked, and where? Which ones do you still remember? | Start a catalog now, with the few that people remember |
-
-It also asks how changes get tested, reviewed, and deployed, because the plugin's settings need that.

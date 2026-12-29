@@ -6,7 +6,7 @@ One small Claude Code plugin that takes a change from request to proof. **Built,
 
 | Part | What it does |
 |---|---|
-| **Onboard** | Sets Steno up on a system: its private folder, its settings, and its first context |
+| **Onboard** | Sets Steno up for an organization: its private folder, its settings, and its first context |
 | **Plan** | Plays the request back, challenges it, and writes a short plan with how each goal will be proven |
 | **Verify** | Runs the project's checks and tests, then the four reviews, then tests each finding |
 | **Classify** | Suggests low or high risk, with reasons. Nothing merges because of it |
