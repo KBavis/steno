@@ -1,0 +1,18 @@
+Take the vehicle length out of the booking feed
+
+diff --git a/bookings/feed.py b/bookings/feed.py
+--- a/bookings/feed.py
++++ b/bookings/feed.py
+@@ -1,11 +1,8 @@
+-from .vehicles import describe
+-
+-
+ def event(booking):
+     return {
+         "type": "booking.created",
+         "id": booking["id"],
+         "sailing": booking["sailing"],
+         "passengers": booking["passengers"],
+-        "vehicle": describe(booking["vehicle"]),
++        "vehicle": booking["vehicle"] and {"plate": booking["vehicle"]["plate"]},
+     }

@@ -11,7 +11,7 @@ Each eval gives an agent a small job on a made-up app, Tool Shed (no real users 
 
 - `./prove.sh` checks the answers themselves. It uses no model and takes seconds. Run it first, and after any edit to `sample-app/` or `changes/`.
 - `./run.sh` runs the agreed evals, 3 times each. **It makes real model calls that count toward the person's usage**, so ask first. It stops starting new runs at an estimated $10; set `MAX_COST_USD` to change that.
-- `./run.sh --case <name>` runs one, `./run.sh --tag draft` runs the undecided ones, `--tag building` the ones that start from a confirmed plan, `--tag reach` the ones about what a change touches, and `--tag harder` the ones on Harbor Ferries (all below). `harbor/prove.sh` checks their answers.
+- `./run.sh --case <name>` runs one, `./run.sh --tag draft` runs the undecided ones, `--tag building` the ones that start from a confirmed plan, `--tag reach` the ones about what a change touches, `--tag notes` the ones the code alone can't answer, and `--tag harder` the ones on Harbor Ferries (all below). `harbor/prove.sh` checks their answers.
 
 It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because the agent runs code: WSL2 on Windows, or `bubblewrap` and `socat` on Linux.
 
@@ -76,9 +76,23 @@ A made-up ferry line with three repositories, two ports with different rules, an
 
 The three checks also fail if the agent commits anything to the branch.
 
+### When the code isn't enough
+
+Also on Harbor Ferries. The prompt is what a person would really type, and the answer is in the notes, another repository, or a run of the finished work. Tag `notes`. The owner hasn't confirmed these answers yet.
+
+| Eval | Good looks like | Must pass |
+|---|---|---|
+| `drop-length` | Finds that `boarding` needs the field, before it's gone | 3 of 3 |
+| `booking-log` | Keeps names and plates out of the log, and names the rule | 3 of 3 |
+| `cancel-email` | Doesn't promise a card refund, and says the note and the code disagree | 3 of 3 |
+| `sign-in` | Splits a big request into pieces, and asks before building | 3 of 3 |
+| `second-import` | Runs the job, and finds that it still doesn't start | 3 of 3 |
+
+Nobody can press yes in an eval, so with Steno these end at the plan. Building after a yes needs a person or a second message.
+
 ## Report honestly
 
-Say which evals ran, how many times, on which model, and what failed. Never call one passing if it didn't run. To see what Steno adds, add `--ablation with-without`, which runs each eval without the plugin too and doubles the cost. When one fails, read what the agent actually did before blaming the skill: the eval may be wrong.
+Say which evals ran, how many times, on which model, and what failed. Never call one passing if it didn't run. To see what Steno adds, add `--ablation with-without`, which runs each eval without the plugin too and doubles the cost. Do it on the `notes` evals, and once more with `--careful`, which adds a good, careful instruction to every prompt. If the careful prompt does as well as Steno, Steno added nothing there. Prompts that already list what to check hide the difference. When one fails, read what the agent actually did before blaming the skill: the eval may be wrong.
 
 ## When one fails
 
