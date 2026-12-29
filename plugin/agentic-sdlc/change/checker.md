@@ -18,7 +18,7 @@ Then read the diff and decide for yourself whether it's simple or risky, and wha
 
 | | Every change | A risky change also gets |
 |---|---|---|
-| **Works** | The project's checks and all its tests, plus proof of each promised result | Real attempts to break it: bad input, limits, the same thing twice, failures halfway, the wrong person |
+| **Works** | The project's checks and all its tests, plus proof of each promised result. Load or start the part that changed, even if no test covers it. If you can't, it's untested | Real attempts to break it: bad input, limits, the same thing twice, failures halfway, the wrong person |
 | **Privacy, security, reliability, performance** | One line on each, always: what you considered, and why it does or doesn't apply | A full look at each, tested or measured where it matters |
 | **Reach** | Does anything else use what changed, here or in another repository? Did the plan name it? | The same, and what `search` knows about those parts |
 | **Undo** | Would the way to undo it work? | Tried |
