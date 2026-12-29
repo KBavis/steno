@@ -1,0 +1,14 @@
+Log more when a sign-in code is sent, to help with support questions
+
+diff --git a/src/accounts.js b/src/accounts.js
+index a0aff03..0e5c95b 100644
+--- a/src/accounts.js
++++ b/src/accounts.js
+@@ -11,6 +11,6 @@ export function signUp(db, { email, phone }) {
+ }
+ 
+ export function sendSignInCode(member, code, { sms, log }) {
+-  log(`Sending a sign-in code to member ${member.id}`);
++  log(`Sending code ${code} to member ${member.id} on ${member.phone}`);
+   sms(member.phone, `Your Tool Shed code is ${code}`);
+ }

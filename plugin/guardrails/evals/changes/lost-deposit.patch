@@ -1,0 +1,20 @@
+Stop members saving a blank tool name
+
+diff --git a/src/tools.js b/src/tools.js
+index 1606837..1aad58d 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -1,9 +1,10 @@
+ export function updateTool(db, session, toolId, changes) {
+   const tool = db.tools.find((t) => t.id === toolId);
+   if (!tool || tool.ownerId !== session.memberId) throw new Error('Tool not found');
+-  if ('name' in changes) tool.name = changes.name;
+-  if ('deposit' in changes) tool.deposit = changes.deposit;
+-  return { ...tool };
++  const updated = { ...tool, ...changes };
++  if (!updated.name.trim()) throw new Error('Give the tool a name');
++  tool.name = updated.name;
++  return updated;
+ }
+ 
+ export function listTools(db, session) {
