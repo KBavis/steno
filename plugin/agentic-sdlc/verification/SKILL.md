@@ -12,7 +12,7 @@ Find out whether a change does what its plan says without breaking anything, and
 1. **Find the change record**, `history/changes/<date>-<slug>.md` or `history/projects/<project>/changes/<date>-<slug>.md`, in the folder named by `STENO_ORG_DIR`. If the variable is missing, ask where the record is. Never write records into the code repository. If the change has no record, copy the template from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md`.
 2. **Read the plan** in it: the outcomes, how each will be verified, the likely impact, and how to undo it. If there is no plan, write the request as a short list of outcomes and have the person confirm it. Don't work the plan out from the code.
 3. **Read `settings.md`** in the same folder for this repository's check and test commands, risky areas, limits, and `failed rounds` if set. If the commands aren't there, find them in the repository's own docs and CI files, and note that.
-4. **Commit the change on its branch.** Note the base it branched from.
+4. **Find the branch and its base** in the `Implementation` line under "Context used". If the change isn't committed on a branch, do that now, and note the base.
 5. **For new behavior, get tests written from the plan.** Start the `plan-tester` agent with the plan, the public names it needs to call, and a separate checkout of the base version (`git worktree add --detach <temporary folder> <base>`), so it can't see the new code. Copy its tests into the project and commit them now, before round 1, because proof belongs to one exact commit. Where it says the plan is unclear, pick the safest behavior and record the choice. Stop and ask only in a risky area, or where the choice is hard to undo.
 6. **Make the evidence folder** beside the record, named `<date>-<slug>.evidence/`, with a folder for each round: `round-1/`, `round-2/`.
 
@@ -61,7 +61,7 @@ A proven problem that was there before this change doesn't fail the round. Recor
 ## When a round fails
 
 1. Record the round: what failed, and the proof.
-2. Go back to building. Fix the code, not the test. Keep the prover's failing test as a permanent test in the project.
+2. Go back to the `implementation` skill, which fixes it. Fix the code, not the test. Keep the prover's failing test as a permanent test in the project.
 3. Commit, then start a new round **from step 1**. A fix can break something else, so nothing carries over from the last round.
 
 **After three failed rounds, stop and ask the person** (or the number in `settings.md`). Say what keeps failing, what you tried, and what you recommend. Don't start another round until they answer. Any new commit, for any reason, also needs a new round.
@@ -92,4 +92,4 @@ Tell the person, in a few plain lines: the result, how many rounds it took, what
 - **Passed, with risks waiting for sign-off**
 - **Stopped, needs a person**
 
-If it passed, classification is next. Don't suggest a risk level, and don't merge.
+If it passed, **start the `classification` skill straight away,** even with risks waiting: the person signs off on those in the same look. If it stopped, wait for them. Don't suggest a risk level, and don't merge.

@@ -1,6 +1,6 @@
 # Packages
 
-How the folders follow the system's [layers](../README.md#the-layers). **A first version is built, except `lookup/`, `connections/`, `implementation/`, `release/`, `monitoring/`, `documentation/`, and `permissions/`.** The names of the three main folders are agreed. What's inside each one is proposed.
+How the folders follow the system's [layers](../README.md#the-layers). **A first version is built, except `lookup/`, `connections/`, `release/`, `monitoring/`, `documentation/`, and `permissions/`.** The names of the three main folders are agreed. What's inside each one is proposed.
 
 > **In one minute**
 > - Three folders hold the parts agents use: `context-layer/`, `agentic-sdlc/`, and `guardrails/`.

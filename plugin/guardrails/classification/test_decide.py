@@ -116,6 +116,18 @@ class Hiding(unittest.TestCase):
         self.suggest()
         self.assertNotEqual(0, self.reveal(commit="def").returncode)
 
+    def test_a_fix_after_the_call_is_judged_again_and_keeps_the_first_call(self):
+        self.suggest()
+        self.reveal()
+        fixed = json.dumps(change({"kind": "tests-added", "proof": "only new tests"}, commit="def"))
+        self.assertEqual(0, self.run_it("suggest", "--commit", "def", facts=fixed).returncode)
+        self.assertEqual(0, self.reveal(commit="def").returncode)
+        text = self.record.read_text()
+        first, second = text.split("## 7. ")[1].split("## 8. ")
+        self.assertLess(first.index("`abc`"), first.index("`def`"))
+        self.assertEqual(2, second.count("Own call, before"))
+        self.assertIn("\n\n## Later events", second)
+
     def test_unreadable_facts_become_a_deep_look(self):
         result = self.suggest(facts="not json")
         self.assertEqual(0, result.returncode)
