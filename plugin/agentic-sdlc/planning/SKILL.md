@@ -91,7 +91,13 @@ Otherwise, say in one line that the plan is saved and carry on to building. If o
 
 ## 6. Save it to the change record
 
-One file per change: `history/changes/<date>-<slug>.md`, or under its project's `changes/` folder. Start from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md` if it exists. Save with the `steno` server's `record`, or write the file under `$STENO_ORG_DIR` if there's no such tool. **Never save it in the repository being changed or in Steno's own.** If neither is available, show the record and say it isn't saved.
+One file per change. Start from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md` if it exists.
+
+- **With the `steno` tools:** create it with `record` (`pillar: history`, `kind: change`, and `project` if it belongs to one already recorded). Then fill one section at a time with `record`, giving the `id` it returned and the `section` name.
+- **Without them:** write `$STENO_ORG_DIR/history/changes/<date>-<slug>.md`. Its `id` is `history/<date>-<slug>`, without `changes`.
+- **With neither:** show the record and say it isn't saved.
+
+**Never save it in the repository being changed or in Steno's own.**
 
 Create it when you play the request back, and update it as things are settled. Keep the template's headings exactly as they are, because later steps find sections by heading, and replace a section's "Not filled in yet" line when you fill it. Fill only these, and leave the rest for later steps:
 
