@@ -51,7 +51,10 @@ sed -i.bak 's/LOAN_DAYS = 14/LOAN_DAYS = 21/' "$(shed longer-loans)/src/loans.js
 check "longer-loans, 21 days with the old test" fail node --test "$(shed longer-loans)/test/app.test.js"
 
 reach late-reminder
-check "late-reminder, its answer" fail answer late-reminder late-reminder
+reach retry-import past-incident
+reach remove-tool looks-the-same
+for f in late-reminder retry-import remove-tool; do check "$f, its answer" fail answer "$f" "$f"; done
+reach rename-list done-before
 reach shorter-log-line log-watched
 check "log-watched, an alert uses the old line" pass grep -q "Nightly import finished" "$tmp/shorter-log-line/monitoring/alerts.yaml"
 check "log-watched, the app no longer writes it" fail grep -q "Nightly import finished" "$(shed shorter-log-line)/src/catalogue.js"

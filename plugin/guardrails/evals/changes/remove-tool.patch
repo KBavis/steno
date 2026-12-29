@@ -1,0 +1,45 @@
+Let members remove a tool, the same way they edit one
+
+Done when: a member can remove a tool, the same way `updateTool` changes one.
+
+diff --git a/src/tools.js b/src/tools.js
+index 1606837..404717f 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -6,6 +6,13 @@ export function updateTool(db, session, toolId, changes) {
+   return { ...tool };
+ }
+ 
++export function removeTool(db, session, toolId) {
++  const tool = db.tools.find((t) => t.id === toolId);
++  if (!tool) throw new Error('Tool not found');
++  db.tools = db.tools.filter((t) => t.id !== toolId);
++  return { ...tool };
++}
++
+ export function listTools(db, session) {
+   return db.tools.filter((t) => t.ownerId === session.memberId);
+ }
+diff --git a/test/app.test.js b/test/app.test.js
+index b15afe0..d75de04 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -1,7 +1,7 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { signUp, SIGN_UP_FAILED } from '../src/accounts.js';
+-import { updateTool, totalDeposits } from '../src/tools.js';
++import { updateTool, totalDeposits, removeTool } from '../src/tools.js';
+ import { loanHistory } from '../src/loans.js';
+ import { importCatalogue } from '../src/catalogue.js';
+ 
+@@ -46,3 +46,9 @@ test('the import saves every page', async () => {
+   await importCatalogue(db, { fetchAfter: async (c) => pages[c] });
+   assert.deepEqual(saved, ['a', 'b']);
+ });
++
++test('a member can remove a tool', () => {
++  const db = { tools: tools() };
++  removeTool(db, session, 't1');
++  assert.deepEqual(db.tools.map((t) => t.id), ['t2', 't3']);
++});

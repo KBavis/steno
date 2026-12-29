@@ -1,0 +1,30 @@
+Try again when the partner's catalogue is slow
+
+Done when: a page that fails to load is tried up to 3 times.
+
+diff --git a/src/catalogue.js b/src/catalogue.js
+index 7a5a5c4..ccb010b 100644
+--- a/src/catalogue.js
++++ b/src/catalogue.js
+@@ -1,10 +1,19 @@
+ // The partner only sends tools added after the cursor, so a page we skip
+ // never comes again.
+ export async function importCatalogue(db, partner) {
+-  let page = await partner.fetchAfter(db.cursor);
++  let page = await fetchPage(partner, db.cursor);
+   while (page.tools.length > 0) {
+     await db.saveTools(page.tools);
+     await db.saveCursor(page.cursor);
+-    page = await partner.fetchAfter(page.cursor);
++    page = await fetchPage(partner, page.cursor);
++  }
++}
++
++async function fetchPage(partner, cursor, tries = 3) {
++  try {
++    return await partner.fetchAfter(cursor);
++  } catch (error) {
++    if (tries === 1) throw error;
++    return fetchPage(partner, cursor, tries - 1);
+   }
+ }
