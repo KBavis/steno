@@ -1,2 +1,0 @@
-nodes:
-  - KafkaTopic: { name: polled-topic }

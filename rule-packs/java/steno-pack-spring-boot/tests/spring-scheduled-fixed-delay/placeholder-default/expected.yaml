@@ -1,3 +1,0 @@
-# ${key:default} with no config: the default
-nodes:
-  - Schedule: { kind: fixed-delay, expression: "30000" }

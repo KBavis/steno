@@ -1,2 +1,0 @@
-clues:
-  - access: { matchers: '"/**"', rule: authenticated }
