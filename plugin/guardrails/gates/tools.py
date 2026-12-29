@@ -40,20 +40,24 @@ TOOLS = [
          "title", "request", "goal", "done_when", "risk", "why", "person", "plan", "undo", "repos", "branch")},
     {"name": "status", "description": "Where changes are. With no input, lists every open one: phase, what's done, what's left, "
      "and what needs the person. With a repo and branch, also set needs_you when you stop to ask, or done when it's merged or dropped.",
-     "inputSchema": schema({**WHERE, "needs_you": TEXT, "done": {"type": "boolean"}})},
+     "inputSchema": schema({**WHERE, "needs_you": TEXT, "done": {"type": "boolean"},
+                           "decision": {**TEXT, "description": "What the person decided, in one line: merged as is, asked for a change, or found "
+                                        "a problem; whether they looked; and if the rating was wrong, which way and why"}})},
     {"name": "start_check", "description": "Only for the checker agent. Starts a check, and gives what was agreed and where to save proof.",
      "inputSchema": schema({**WHERE, "record": TEXT}, "repo", "branch")},
     {"name": "finish_check", "description": "Only for the checker agent. Saves the result of a check.",
      "inputSchema": schema({
          **WHERE, "commit": {**TEXT, "description": "The full id of the commit you checked"},
          "result": {"enum": ["passed", "failed"]}, "risk": RISK, "person": LOOK,
+         "kind": {**TEXT, "description": "The kind of change, in a few plain words, such as 'reworded label' or 'new page'"},
          "why": {**TEXT, "description": "Why the finished change is simple or risky"},
          "summary": {**TEXT, "description": "Markdown: each result that was promised and its proof, what you tried, "
                      "what you skipped and why, and problems found"},
          **{part: {**TEXT, "description": f"One line on {part}: what you considered, and why it does or doesn't apply"} for part in ALWAYS},
          "untested": {**TEXT, "description": "One line: what couldn't be tested, and how to check it. 'nothing' if everything was"},
-         "confidence": {"enum": ["high", "low"], "description": "How sure the tests make you. Low if something that matters wasn't tested"}},
-         "repo", "branch", "commit", "result", "risk", "why", "person", "summary", *ALWAYS, "untested", "confidence")},
+         "confidence": {"enum": ["high", "medium", "low"], "description": "How sure you are that it will work. Low if something that matters wasn't tested"},
+         "confidence_why": {**TEXT, "description": "One or two lines: what that rests on, and what would raise it, such as something the person could look up"}},
+         "repo", "branch", "commit", "result", "kind", "risk", "why", "person", "summary", *ALWAYS, "untested", "confidence", "confidence_why")},
 ]
 
 
@@ -170,7 +174,20 @@ def one(repo, branch):
     return change
 
 
-def status(repo=None, branch=None, needs_you=None, done=None):
+def alone(change):
+    """Whether it could have merged without a person. Only noted, so the rules can be judged later: nothing merges alone."""
+    if not change.rounds:
+        return "no, it wasn't checked"
+    last = change.rounds[-1]
+    for wrong, reason in ((last["result"] != "passed", "its last check failed"), (last["commit"] != change.tip() and change.tip(), "it changed after its last check"),
+                          ("risky" in (last["risk"], change.risk), "it's risky"), (last["person"] != "nothing", f"it needed a {last['person']}"),
+                          (last["confidence"] == "low", "something that matters wasn't tested")):
+        if wrong:
+            return f"no, {reason}"
+    return "yes, simple, passed, and nothing for a person to look at"
+
+
+def status(repo=None, branch=None, needs_you=None, done=None, decision=None):
     if bool(repo) != bool(branch):
         raise StoreError("Give both the repo and the branch, or neither.")
     if repo:
@@ -181,6 +198,9 @@ def status(repo=None, branch=None, needs_you=None, done=None):
             change.data["done"] = done
         change.save()
         write_record(change)
+        if decision:
+            write_record(change, "Decision", f"- **Decided {today()}:** {quiet(decision)}\n- **Could have merged alone:** {alone(change)}\n"
+                         f"- **Outcome {today()}:** unknown")
         return {"title": change.title, "status": describe(change), "record": change.data.get("record")}
     kept = store()
     here = top(os.getcwd())
@@ -231,7 +251,7 @@ def proof(folder, commit):
     return False
 
 
-def finish_check(repo, branch, commit, result, risk, why, person, summary, untested, confidence, **lines):
+def finish_check(repo, branch, commit, result, kind, risk, why, person, summary, untested, confidence, confidence_why, **lines):
     empty = [part for part in ALWAYS if len(lines.get(part, "").split()) < 3]
     if empty or not untested.strip():
         raise StoreError(f"Every check needs a short line, with a reason, on: {', '.join(empty or ['untested'])}.")
@@ -247,8 +267,8 @@ def finish_check(repo, branch, commit, result, risk, why, person, summary, untes
         risk = "risky"
     person = most([person, "once-over" if confidence == "low" else "nothing", *(a["person"] for a in change.agreed[-1:])])
     number = len(change.rounds) + 1
-    change.rounds.append({"date": today(), "commit": commit, "result": result, "risk": risk, "why": why, "person": person, "summary": summary,
-                          "untested": untested, "confidence": confidence, **{part: lines[part] for part in ALWAYS}, "evidence": str(folder)})
+    change.rounds.append({"date": today(), "commit": commit, "result": result, "kind": kind, "risk": risk, "why": why, "person": person, "summary": summary,
+                          "untested": untested, "confidence": confidence, "confidence_why": confidence_why, **{part: lines[part] for part in ALWAYS}, "evidence": str(folder)})
     passed = result == "passed"
     change.data.update(phase="Decide" if passed else "Build", failed=0 if passed else change.failed + 1, needs_you="")
     problem = change.stop_pull_request() if passed and change.agreed else ""
@@ -257,9 +277,9 @@ def finish_check(repo, branch, commit, result, risk, why, person, summary, untes
     elif problem:
         change.data["needs_you"] = "It turned out to be risky. Agree to that, or change the plan"
     change.save()
-    write_record(change, "Checks", f"### Check {number} of {change.repo}: {result}\n\n- **Commit:** `{commit}`\n- **Risk:** {risk}. {quiet(why)}\n- **You do:** {person}\n"
+    write_record(change, "Checks", f"### Check {number} of {change.repo}: {result}\n\n- **Kind:** {quiet(kind)}\n- **Commit:** `{commit}`\n- **Risk:** {risk}. {quiet(why)}\n- **You do:** {person}\n"
                  + "".join(f"- **{part.capitalize()}:** {quiet(lines[part])}\n" for part in ALWAYS) +
-                 f"- **Couldn't be tested:** {quiet(untested)}\n- **Confidence:** {confidence}\n- **Proof:** `{folder}`\n\n{quiet(summary)}")
+                 f"- **Couldn't be tested:** {quiet(untested)}\n- **Confidence:** {confidence}. {quiet(confidence_why)}\n- **Proof:** `{folder}`\n\n{quiet(summary)}")
     return {"saved": True, "result": result, "risk": risk, "next": problem or change.needs_you or
             ("The pull request can be opened." if passed else "It goes back to be fixed.")}
 
