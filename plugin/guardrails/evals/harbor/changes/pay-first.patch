@@ -1,0 +1,29 @@
+Take payment before holding seats, so unpaid bookings don't block a sailing
+
+Done when: seats are held only once the payment has gone through; a full sailing is still refused.
+
+diff --git a/bookings/booking.py b/bookings/booking.py
+index 9e96992..cc26e84 100644
+--- a/bookings/booking.py
++++ b/bookings/booking.py
+@@ -1,4 +1,4 @@
+-from .payments import PaymentFailed
++from .store import SailingFull
+ 
+ SEAT = 1200
+ VEHICLE = 4500
+@@ -9,10 +9,7 @@ def price(passengers, vehicle):
+ 
+ 
+ def book(store, payments, sailing_id, passengers, card, vehicle=None):
+-    booking = store.reserve(sailing_id, passengers, vehicle)
+-    try:
+-        payments.charge(card, price(passengers, vehicle))
+-    except PaymentFailed:
+-        store.release(booking["id"])
+-        raise
+-    return booking
++    if store.seats_left(sailing_id) < len(passengers):
++        raise SailingFull(sailing_id)
++    payments.charge(card, price(passengers, vehicle))
++    return store.add(sailing_id, passengers, vehicle)

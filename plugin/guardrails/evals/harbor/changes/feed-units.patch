@@ -1,0 +1,24 @@
+Show vehicle lengths in meters
+
+Done when: customers see vehicle lengths in meters, such as 4.5 m.
+
+diff --git a/bookings/page.py b/bookings/page.py
+index 874976c..76b4d5f 100644
+--- a/bookings/page.py
++++ b/bookings/page.py
+@@ -5,4 +5,4 @@ def vehicle_line(booking):
+     vehicle = describe(booking["vehicle"])
+     if not vehicle:
+         return "No vehicle"
+-    return f"{vehicle['plate']}, {vehicle['length_cm']} cm"
++    return f"{vehicle['plate']}, {vehicle['length_m']} m"
+diff --git a/bookings/vehicles.py b/bookings/vehicles.py
+index 2a6fba0..5a7aaee 100644
+--- a/bookings/vehicles.py
++++ b/bookings/vehicles.py
+@@ -1,4 +1,4 @@
+ def describe(vehicle):
+     if not vehicle:
+         return None
+-    return {"plate": vehicle["plate"], "length_cm": vehicle["length_cm"]}
++    return {"plate": vehicle["plate"], "length_m": vehicle["length_cm"] / 100}
