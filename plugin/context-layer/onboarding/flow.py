@@ -89,7 +89,7 @@ def next_question(flow, answers):
 
 def check_answer(question, choices, text, answers):
     qid, kind = question["id"], question["kind"]
-    if re.search(r"://[^/\s]+@", text):
+    if re.search(r"https?://[^/\s]+@", text):
         raise FlowError(f"{qid}: that link has a login in it. Use the plain link")
     if len(set(choices)) != len(choices):
         raise FlowError(f"{qid}: the same choice was given twice")
