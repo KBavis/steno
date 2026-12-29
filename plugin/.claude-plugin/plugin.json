@@ -1,0 +1,12 @@
+{
+  "name": "steno",
+  "version": "0.1.0",
+  "description": "A layered system for building software with AI agents",
+  "skills": ["./context-layer", "./agentic-sdlc", "./guardrails"],
+  "mcpServers": {
+    "steno": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/context-layer/tools/server.py"]
+    }
+  }
+}
