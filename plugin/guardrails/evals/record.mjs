@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const [template, folder] = process.argv.slice(2);
-const { TITLE: title, DONE_WHEN: done } = process.env;
+const { TITLE: title, DONE_WHEN: done, PLAN: plan } = process.env;
 const slug = '2030-01-15-' + title.toLowerCase().replace(/[^a-z]+/g, '-').slice(0, 40).replace(/-$/, '');
 const fill = (text, heading, body) => {
   const empty = `## ${heading}\n\n_Not filled in yet._`;
@@ -16,7 +16,7 @@ let text = readFileSync(template, 'utf8')
   .replace(/^source: .*$/m, 'source: asked in chat')
   .replace(/^updated: .*$/m, 'updated: 2030-01-15 by planning');
 text = fill(text, '1. Request', `- **Asked:** "${title}."\n- **Confirmed:** by the person, 2030-01-15.`);
-text = fill(text, '2. Plan', `- **Done when:** ${done}
+text = fill(text, '2. Plan', plan || `- **Done when:** ${done}
 - **Leaving alone:** everything else works as it does today.
 - **Likely impact:** only the file being changed.
 - **How it will be verified:** the existing tests, plus a test for each outcome that changes behavior.

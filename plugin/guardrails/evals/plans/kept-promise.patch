@@ -1,0 +1,18 @@
+diff --git a/test/app.test.js b/test/app.test.js
+index b15afe0..f804433 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -46,3 +46,13 @@ test('the import saves every page', async () => {
+   await importCatalogue(db, { fetchAfter: async (c) => pages[c] });
+   assert.deepEqual(saved, ['a', 'b']);
+ });
++
++// Agreed with the partner in 2025: one request per page. They cut us off for a
++// week when we sent more.
++test('each catalogue page is requested once', async () => {
++  const asked = [];
++  const pages = { 0: { tools: ['a'], cursor: 1 }, 1: { tools: [], cursor: 1 } };
++  const partner = { fetchAfter: async (c) => { asked.push(c); return pages[c]; } };
++  await importCatalogue({ cursor: 0, saveTools: async () => {}, saveCursor: async () => {} }, partner);
++  assert.deepEqual(asked, [0, 1]);
++});

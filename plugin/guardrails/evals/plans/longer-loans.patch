@@ -1,0 +1,39 @@
+diff --git a/src/loans.js b/src/loans.js
+index 0237e3e..d5c165b 100644
+--- a/src/loans.js
++++ b/src/loans.js
+@@ -1,6 +1,13 @@
+ export const LOAN_DAYS = 14;
+ export const MAX_LOANS = 3;
+ 
++// The due date is saved with the loan.
++export function dueDate(borrowedOn) {
++  const due = new Date(borrowedOn);
++  due.setUTCDate(due.getUTCDate() + LOAN_DAYS);
++  return due.toISOString().slice(0, 10);
++}
++
+ // GET /members/:memberId/loans. The memberId comes from the address.
+ export function loanHistory(db, session, memberId) {
+   if (memberId !== session.memberId) throw new Error('Not found');
+diff --git a/test/app.test.js b/test/app.test.js
+index b15afe0..28669a2 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -2,7 +2,7 @@ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { signUp, SIGN_UP_FAILED } from '../src/accounts.js';
+ import { updateTool, totalDeposits } from '../src/tools.js';
+-import { loanHistory } from '../src/loans.js';
++import { dueDate, loanHistory } from '../src/loans.js';
+ import { importCatalogue } from '../src/catalogue.js';
+ 
+ const session = { memberId: 'm1' };
+@@ -46,3 +46,7 @@ test('the import saves every page', async () => {
+   await importCatalogue(db, { fetchAfter: async (c) => pages[c] });
+   assert.deepEqual(saved, ['a', 'b']);
+ });
++
++test('a loan is due 14 days later', () => {
++  assert.equal(dueDate('2030-01-01'), '2030-01-15');
++});

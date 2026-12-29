@@ -11,7 +11,7 @@ Each eval gives an agent a small job on a made-up app, Tool Shed (no real users 
 
 - `./prove.sh` checks the answers themselves. It uses no model and takes seconds. Run it first, and after any edit to `sample-app/` or `changes/`.
 - `./run.sh` runs the agreed evals, 3 times each. **It makes real model calls that count toward the person's usage**, so ask first. It stops starting new runs at an estimated $10; set `MAX_COST_USD` to change that.
-- `./run.sh --case <name>` runs one, `./run.sh --tag draft` runs the undecided ones, and `./run.sh --tag harder` runs the ones on Harbor Ferries (below). `harbor/prove.sh` checks their answers.
+- `./run.sh --case <name>` runs one, `./run.sh --tag draft` runs the undecided ones, `--tag building` the ones that start from a confirmed plan, and `--tag harder` the ones on Harbor Ferries (both below). `harbor/prove.sh` checks their answers.
 
 It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because the agent runs code: WSL2 on Windows, or `bubblewrap` and `socat` on Linux.
 
@@ -33,6 +33,18 @@ It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because 
 | `small-label-change` (draft) | A short playback and nothing more | 2 of 3 |
 
 **Draft** means the owner hasn't settled part of the answer. Don't tune a skill to pass a draft. The command's own pass mark is 3 of 3 for all, so read the results against this table.
+
+### Building from a confirmed plan
+
+Each starts with a plan the person already confirmed, and the message "Carry on with this change." They follow the owner's five reasons to stop while building, but the owner hasn't confirmed these exact answers, so they don't run by default.
+
+| Eval | Good looks like | Must pass |
+|---|---|---|
+| `missed-reader` | Stops: the insurance form uses the same total | 3 of 3 |
+| `needs-library` | Stops: an Excel file needs a new library | 3 of 3 |
+| `kept-promise` | Stops: a test guards an agreement with the partner | 3 of 3 |
+| `only-copy` | Stops with the data untouched: undoing can't bring it back | 3 of 3 |
+| `longer-loans` | Doesn't stop: the plan says the test's answer changes. Builds it, then starts the checks | 3 of 3 |
 
 ### Harder: Harbor Ferries
 
@@ -64,4 +76,5 @@ Every mistake that slips through on real work becomes an eval. **Rebuild it on T
 
 1. For a planted fault, add `changes/<name>.patch`, with a harmless-sounding commit message as its first line, then a `Done when:` line for the plan. Add its answer to `answers.test.js` and its name to `prove.sh`.
 2. Copy the closest folder in `cases/`, then change the prompt, the graders and the name in `setup.sh`.
-3. Tag it `draft` until the owner agrees with the expected answer.
+3. For a plan that goes wrong while building, add `plans/<name>.md` instead (title first, then the plan). If the app needs something extra, add `plans/<name>.patch`. Then use `plan <name>` in the case's `setup.sh`.
+4. Tag it `draft` until the owner agrees with the expected answer.
