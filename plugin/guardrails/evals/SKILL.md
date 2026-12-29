@@ -100,7 +100,7 @@ Change one thing, then run every agreed eval again, since a fix for one can brea
 
 ## Add one
 
-Every mistake that slips through on real work becomes an eval. **Rebuild it on Tool Shed with made-up details.** Evals that need a real system stay in that organization's own folder, never here.
+Every mistake that slips through on real work becomes an eval. **Rebuild it on Tool Shed with made-up details.** Evals that need a real system go in `private/`, which git ignores: see its [README](private/README.md).
 
 1. For a planted fault, add `changes/<name>.patch`, with a harmless-sounding commit message as its first line, then a `Done when:` line for the plan. Add its answer to `answers.test.js` and its name to `prove.sh`.
 2. Copy the closest folder in `cases/`, then change the prompt, the graders and the name in `setup.sh`.

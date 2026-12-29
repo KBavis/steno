@@ -48,7 +48,6 @@ The four pillars belong to the whole organization, not to one repository. Only s
     decisions/          decisions that reach beyond one project
     incidents/          what happened, the cause, and the fix
     changes/            work that isn't part of a project
-  evals/                tasks and results
   gates/                what was agreed and checked for each change, written only by the tools
   repos/                copies of the organization's repositories, for agents to read and never change
 ```
