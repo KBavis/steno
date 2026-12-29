@@ -1,9 +1,9 @@
 # Packages
 
-How the folders follow the system's [layers](../README.md#the-layers). **Planned and proposed; none of these are built yet.**
+How the folders follow the system's [layers](../README.md#the-layers). **Planned and proposed; none of these are built yet.** Two points are open: a better name for `trust/`, and whether what Steno knows about an organization is kept as files or in a database that agents reach through tools.
 
 > **In one minute**
-> - Three folders hold the parts agents use: `context/`, `loop/`, and `trust/`.
+> - Three folders hold the parts agents use: `context-layer/`, `agentic-sdlc/`, and `trust/`.
 > - They ship as one Claude Code plugin, so there's one thing to install.
 > - Everything in them is generic. What's true of a real organization lives in `organizations/`, which git ignores.
 
@@ -13,9 +13,9 @@ How the folders follow the system's [layers](../README.md#the-layers). **Planned
 |---|---|
 | **You** | No folder. The points where a person decides are written into the loop |
 | **Parallel threads** | No folder. The limit on waiting changes is in each organization's settings |
-| **The loop** | `loop/` |
+| **The loop** | `agentic-sdlc/` |
 | **What makes it trustworthy** | `trust/` |
-| **The context layer** | `context/` for how it works, `organizations/` for what it knows |
+| **The context layer** | `context-layer/` for how it works, `organizations/` for what it knows |
 | **What it runs on** | `plugin/`, which wraps the three folders for Claude Code |
 
 ## Folders
@@ -23,12 +23,12 @@ How the folders follow the system's [layers](../README.md#the-layers). **Planned
 ```
 steno/
   plugin/
-    context/
+    context-layer/
       lookup/             finding things, citing them, keeping them current
       onboarding/         setting up an organization, or one part of it again
       connections/        read-only access to outside tools
       templates/          blank pages for the four pillars, settings, and projects
-    loop/
+    agentic-sdlc/
       planning/           playing back the request, challenging it, the short plan
       implementation/     how agents write a change, and when they stop to ask
       verification/       checks, the four reviews, and testing each finding
