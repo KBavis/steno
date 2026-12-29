@@ -1,12 +1,12 @@
 # The context layer
 
-What agents look up as they work. One context layer covers a whole organization, and every step of the [loop](./README.md) uses it.
+What agents look up as they work. One context layer covers a whole system, with all its repositories, and every step of the [loop](./README.md) uses it.
 
 > **In one minute**
 > - Four pillars: **Domain, Architecture, Rules, History**.
 > - Agents read the code directly. Only what code can't say is written down.
 > - Every fact that shapes a decision is cited.
-> - This repository holds blank templates. An organization's own context stays in its own private place.
+> - Steno holds blank templates. The filled-in context for a real system stays in [`systems/`](../systems/README.md), which git ignores.
 
 ## The four pillars
 
@@ -19,9 +19,9 @@ What agents look up as they work. One context layer covers a whole organization,
 
 ## How agents use it
 
-- **All repositories are cloned into one local folder,** so an agent can follow a request from one to the next.
+- **All of a system's repositories are cloned into one local folder,** so an agent can follow a request from one to the next.
 - **A one-page summary is always loaded:** the purpose, the vocabulary, the hard rules, and where to look. Everything else is looked up when a question needs it.
-- **Outside systems are connected once per organization,** with read-only access: the cloud account and the issue tracker.
+- **Outside tools are connected once,** with read-only access: the cloud account and the issue tracker.
 - **Agents see the real database structure but query only fake data.** Personal data stays out of reach, logs included.
 
 ## Citing it

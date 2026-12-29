@@ -1,3 +1,7 @@
+# What Steno knows about real systems. Everything here stays private.
+/systems/*
+!/systems/README.md
+
 # Local config and secrets
 .env
 
