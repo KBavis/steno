@@ -117,7 +117,10 @@ class Hiding(unittest.TestCase):
         self.assertNotEqual(0, self.reveal(commit="def").returncode)
 
     def test_unreadable_facts_become_a_deep_look(self):
-        self.assertEqual(0, self.suggest(facts="not json").returncode)
+        result = self.suggest(facts="not json")
+        self.assertEqual(0, result.returncode)
+        self.assertIn("couldn't be read", result.stdout)
+        self.assertNotIn("deep", result.stdout)
         self.assertIn("deep look", self.reveal().stdout)
 
 
