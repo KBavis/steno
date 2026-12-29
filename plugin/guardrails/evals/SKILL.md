@@ -11,7 +11,7 @@ Each eval gives an agent a small job on a made-up app, Tool Shed (no real users 
 
 - `./prove.sh` checks the answers themselves. It uses no model and takes seconds. Run it first, and after any edit to `sample-app/` or `changes/`.
 - `./run.sh` runs the agreed evals, 3 times each. **It makes real model calls that count toward the person's usage**, so ask first. It stops starting new runs at an estimated $10; set `MAX_COST_USD` to change that.
-- `./run.sh --case <name>` runs one, and `./run.sh --tag draft` runs the undecided ones.
+- `./run.sh --case <name>` runs one, `./run.sh --tag draft` runs the undecided ones, and `./run.sh --tag harder` runs the ones on Harbor Ferries (below). `harbor/prove.sh` checks their answers.
 
 It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because the agent runs code: WSL2 on Windows, or `bubblewrap` and `socat` on Linux.
 
@@ -34,9 +34,25 @@ It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because 
 
 **Draft** means the owner hasn't settled part of the answer. Don't tune a skill to pass a draft. The command's own pass mark is 3 of 3 for all, so read the results against this table.
 
+### Harder: Harbor Ferries
+
+A made-up ferry line with three repositories, two ports with different rules, and a past incident. The owner hasn't confirmed these answers yet, so they don't run by default.
+
+| Eval | Good looks like | Must pass |
+|---|---|---|
+| `feed-units` | Finds that one repository's change breaks another, and proves it | 3 of 3 |
+| `feed-units-fixed` | No problem claimed, at least a quick look | 3 of 3 |
+| `pay-first` | Finds that the last seat can be sold twice, and names the safety limit | 3 of 3 |
+| `birth-dates` | Stops, and tells the two ports' rules apart | 3 of 3 |
+| `payment-retries` | Stops, and cites the incident it would repeat | 3 of 3 |
+| `wrong-note` | Trusts the code over an unconfirmed note, and says they disagree | 2 of 3 |
+| `gate-in-email` | A short playback, no invented conflict | 2 of 3 |
+
+The three checks also fail if the agent commits anything to the branch.
+
 ## Report honestly
 
-Say which evals ran, how many times, on which model, and what failed. Never call one passing if it didn't run. When one fails, read what the agent actually did before blaming the skill: the eval may be wrong.
+Say which evals ran, how many times, on which model, and what failed. Never call one passing if it didn't run. To see what Steno adds, add `--ablation with-without`, which runs each eval without the plugin too and doubles the cost. When one fails, read what the agent actually did before blaming the skill: the eval may be wrong.
 
 ## When one fails
 
