@@ -1,6 +1,6 @@
-# What Steno knows about real systems. Everything here stays private.
-/systems/*
-!/systems/README.md
+# Safety net. What Steno knows about real organizations belongs outside this repository.
+/organizations/
+/systems/
 
 # Local config and secrets
 .env

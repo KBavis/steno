@@ -1,2 +1,0 @@
-# Git ignores systems/, but agents still need to search it.
-!/systems/*
