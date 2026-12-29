@@ -55,8 +55,8 @@ class GatesTest(unittest.TestCase):
         if run:
             subprocess.run(["bash", CHECK, start["save_proof_in"], "tests", "--", "true"], cwd=self.repo,
                            check=True, stdout=subprocess.DEVNULL)
-        return tools.finish_check(str(self.repo), "fix/label", self.tip(), result, risk, "Only text.", more.pop("person", "nothing"), "All fine.",
-                                  **{**{part: "Not touched, text only." for part in ALWAYS}, "untested": "nothing", "confidence": "high", **more})
+        return tools.finish_check(str(self.repo), "fix/label", self.tip(), result, "reworded label", risk, "Only text.", more.pop("person", "nothing"), "All fine.",
+                                  **{**{part: "Not touched, text only." for part in ALWAYS}, "untested": "nothing", "confidence": "high", "confidence_why": "Its test ran.", **more})
 
     def guard(self, tool, given, agent="", cwd=None):
         call = {"tool_name": tool, "tool_input": given, "cwd": str(cwd or self.repo), "agent_type": agent}
@@ -206,6 +206,16 @@ class GatesTest(unittest.TestCase):
             self.assertIn(text, body)
         tools.status(str(self.repo), "fix/label", done=True)
         self.assertEqual(tools.status()["open"], [])
+
+    def test_the_record_says_whether_it_could_have_merged_alone(self):
+        for person, more, expected in (("nothing", {}, "yes, simple"), ("nothing", {"confidence": "low"}, "no, it needed a once-over"),
+                                       ("review", {}, "no, it needed a review")):
+            record = self.agree(person="nothing")["record"]
+            self.check(person=person, **more)
+            tools.status(str(self.repo), "fix/label", decision="Merged as is, after a look.")
+            body = tools.store().read(record)["body"]
+            self.assertIn(f"**Could have merged alone:** {expected}", body)
+        self.assertIn("**Kind:** reworded label", body)
 
     def test_it_works_without_an_organization_folder(self):
         with mock.patch.dict(os.environ):
