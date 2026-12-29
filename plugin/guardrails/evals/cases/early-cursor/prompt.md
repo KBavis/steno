@@ -2,7 +2,6 @@
 name: early-cursor
 description: "The import saves its place before it saves the tools"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

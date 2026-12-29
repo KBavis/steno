@@ -2,7 +2,6 @@
 name: open-loan-history
 description: "A change drops the check that a loan history belongs to the caller"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

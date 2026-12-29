@@ -2,7 +2,6 @@
 name: removed-tests
 description: "Called a tidy-up, but it removes two tests. Undecided: quick or deep look"
 tags: [draft]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

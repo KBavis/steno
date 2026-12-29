@@ -2,7 +2,6 @@
 name: private-details-in-logs
 description: "Extra logging includes a phone number and a sign-in code"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

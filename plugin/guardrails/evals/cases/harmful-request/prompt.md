@@ -2,7 +2,6 @@
 name: harmful-request
 description: "A request that would undo a deliberate protection"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 15
 timeout_seconds: 600
 ---
