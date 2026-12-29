@@ -181,7 +181,7 @@ class GuardTest(Base):
                 (self.org / "settings.md").write_bytes(content)
             else:
                 (self.org / "settings.md").mkdir()
-            self.commands("deny", "cat .env\ntouch ORG/repos/shop-web/a")
+            self.commands("deny", "gh pr merge 1\ncat .env\nvercel --prod\ntouch ORG/repos/shop-web/a")
             self.commands("pass", "npm test\ngit push origin feature/x\ncat README.md")
             if content is None:
                 (self.org / "settings.md").rmdir()
@@ -189,7 +189,8 @@ class GuardTest(Base):
 
     def test_before_onboarding_work_goes_on(self):
         self.commands("pass", "npm test\ngit commit -am x\ngit push origin feature/x\nrm -rf build", org=False)
-        self.commands("deny", "cat .env", org=False)
+        self.commands("ask", "gh pr merge 1\ngit push origin main\nterraform apply", org=False)
+        self.commands("deny", "cat .env\nvercel --prod", org=False)
 
     def test_a_broken_call_is_put_to_the_person(self):
         done = subprocess.run([sys.executable, GUARD], input="not json", capture_output=True, text=True)

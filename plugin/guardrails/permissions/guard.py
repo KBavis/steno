@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from answers import READERS, Stop, ask, deny  # noqa: E402
+from live import Live  # noqa: E402
 from settings import Settings  # noqa: E402
 from shell import split  # noqa: E402
 
@@ -43,12 +44,14 @@ def inside(path, folder):
     return path == folder or folder in path.parents
 
 
-class Guard:
+class Guard(Live):
     def __init__(self, cwd):
         self.cwd = Path(cwd)
         self.settings = Settings()
         self.org = self.settings.folder
         self.copies = self.org / "repos" if self.org else None
+        self.live = [re.compile(rf"(?<![\w.-]){re.escape(n)}(?![\w-]|\.\w)", re.I)
+                     for n in self.settings.every("production-names")]
         self.blocked = self.settings.every("blocked-files")
 
     def path(self, text):
@@ -145,6 +148,8 @@ class Guard:
             for word in plain if settings_file else []:
                 if self.org and self.path(word) in (self.org / "settings.md", self.org / "onboarding.json"):
                     ask("this may change the organization's limits.")
+            self.check_live(program, args, given + exported, bodies)
+        self.check_merge(program, args)
 
     def git_folder(self, args):
         """Drops git's own options from the front. The folder from -C is kept in self.git_cwd."""
@@ -213,9 +218,13 @@ class Guard:
             if target and tool not in ("Read", "Grep", "Glob"):
                 self.check_write(target)
         elif tool.startswith("mcp__"):
+            if re.search(r"(merge_pull_request|enable\w*auto_?merge|merge_merge_request)$", tool):
+                self.merge("/".join(str(given[k]) for k in ("owner", "repo") if given.get(k)))
             for key in ("command", "cli_command", "sql"):
                 values = given.get(key)
                 for value in [values] if isinstance(values, str) else values if isinstance(values, list) else []:
+                    if any(name.search(str(value)) for name in self.live):
+                        deny("it names production, and agents never reach it.")
                     if key != "sql":
                         self.check_command(str(value))
 
