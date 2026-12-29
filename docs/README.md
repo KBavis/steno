@@ -18,14 +18,16 @@ flowchart LR
 
 ## Onboarding
 
-Onboarding runs once per system, before the loop starts. **The phase is planned. These four steps are proposed, not agreed.**
+A first pass sets an organization up before the loop starts. After that, any single part can be run again, such as adding a connection, a rule, or a past project. **The phase is planned. These four steps are proposed, not agreed.**
 
-1. **Connect** the system's repositories, documents, and tools, with read-only access.
+1. **Connect** the organization's repositories, documents, and tools, with read-only access.
 2. **Draft.** Agents fill in the four pillars from the code and documents, and mark what they guessed or couldn't find.
 3. **Confirm.** A person fills the gaps and confirms the risky areas.
 4. **Test** the context with real questions whose answers are already known, before relying on it.
 
-The blank templates are in this repository. Everything onboarding produces goes in [`systems/`](../systems/README.md), which git ignores.
+**Open gaps are kept in one list:** what's missing, which part it belongs to, and who could fill it. A gap comes off once it's filled and confirmed. Onboarding doesn't have to be complete before the loop starts, as long as the gaps are written down.
+
+The blank templates are in this repository. Everything onboarding produces goes in [`organizations/`](../organizations/README.md), which git ignores.
 
 ## The loop
 

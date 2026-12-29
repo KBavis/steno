@@ -1,51 +1,57 @@
 # Packages
 
-One package for each part of the work. **Planned; none of these are built yet.**
+How the folders follow the system's [layers](../README.md#the-layers). **Planned and proposed; none of these are built yet.**
 
 > **In one minute**
-> - Each package keeps its own skills, agents, and templates together.
+> - Three folders hold the parts agents use: `context/`, `loop/`, and `trust/`.
 > - They ship as one Claude Code plugin, so there's one thing to install.
-> - Packages are generic. What's true of one real system lives in `systems/`, which git ignores.
+> - Everything in them is generic. What's true of a real organization lives in `organizations/`, which git ignores.
 
-## The packages
+## From layers to folders
 
-| Package | Covers |
+| Layer | Where it lives |
 |---|---|
-| **onboarding** | Setting Steno up on a new system |
-| **context** | Looking things up, citing them, keeping them current. Holds blank templates for the four pillars |
-| **planning** | Playing back the request, challenging it, and the short plan |
-| **implementation** | How agents write a change, and when they stop to ask |
-| **verification** | The project's checks, the four reviews, the agent that tests findings, and classification |
-| **release** | The change's record and its one-minute note, then deployment later |
-| **monitoring** | Watching after a deploy, alerts, and incidents |
-| **evals** | Tests of how well the packages do their job |
+| **You** | No folder. The points where a person decides are written into the loop |
+| **Parallel threads** | No folder. The limit on waiting changes is in each organization's settings |
+| **The loop** | `loop/` |
+| **What makes it trustworthy** | `trust/` |
+| **The context layer** | `context/` for how it works, `organizations/` for what it knows |
+| **What it runs on** | `plugin/`, which wraps the three folders for Claude Code |
 
 ## Folders
 
 ```
 steno/
-  .claude-plugin/marketplace.json     points Claude Code at plugin/
   plugin/
-    .claude-plugin/plugin.json        lists where each package's skills and agents are
-    onboarding/
-    context/          templates/
-    planning/
-    implementation/
-    verification/     verify/  classify/  agents/
-    release/
-    monitoring/
-    evals/
-  systems/                            git ignores this; see its README
+    context/
+      lookup/             finding things, citing them, keeping them current
+      onboarding/         setting up an organization, or one part of it again
+      connections/        read-only access to outside tools
+      templates/          blank pages for the four pillars, settings, and projects
+    loop/
+      planning/           playing back the request, challenging it, the short plan
+      implementation/     how agents write a change, and when they stop to ask
+      verification/       checks, the four reviews, and testing each finding
+      release/            merging and deploying
+      monitoring/         watching after a deploy, alerts, incidents
+    trust/
+      classification/     does a person need to look, and why
+      documentation/      page updates and the one-minute note
+      audit-trail/        each change's record
+      permissions/        what agents may and may not do
+      evals/              tests of how well all of this works
+  organizations/          git ignores this; see its README
   docs/
 ```
 
-A plugin normally keeps all its skills in one folder and all its agents in another. Its manifest can point elsewhere, which is what makes one folder per package possible. Two limits come with that:
+Two small manifest files for Claude Code aren't shown. Three limits come from the plugin format:
 
-- Each agent has to be listed by its file name, so adding one means adding a line to the manifest.
-- Hooks and connections to outside tools are shared by the whole plugin, not switched on per package.
+- Every skill and agent shares one set of names, so no two may be called the same, even in different folders.
+- Each agent has to be listed by its file name in the manifest. Skills are found on their own.
+- Hooks and connections to outside tools apply to the whole plugin, not to one folder.
 
-## Keeping real systems out
+## Keeping real organizations out
 
-[`systems/`](../systems/README.md) sits outside `plugin/`, so installing or sharing the plugin never includes it. Git ignores everything in it by default.
+[`organizations/`](../organizations/README.md) sits outside `plugin/`, so installing or sharing the plugin never includes it. Git ignores everything in it by default.
 
-**Recommended, not built:** a check before each commit that blocks a private list of words, such as company and product names. The list itself stays in `systems/`. Ignoring a folder doesn't stop someone typing a real name into a page, and this would.
+**Recommended, not built:** a check before each commit that blocks a private list of words, such as company and product names. The list itself stays in `organizations/`. Ignoring a folder doesn't stop someone typing a real name into a page, and this would.

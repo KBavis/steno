@@ -26,7 +26,7 @@ Each layer rests on the one below it.
 - **Look it up when it's needed.** Agents have a lot available but aren't handed all of it at once.
 - **Cite it, or call it a guess.** A decision links to the exact source behind it, and an answer says what couldn't be seen.
 - **Leave a record.** Each change keeps its plan, its proof, and the reasons behind its decisions.
-- **Generic, always.** Nothing from any real organization is ever committed here. What Steno knows about a real system lives in [`systems/`](systems/README.md), which git ignores.
+- **Generic, always.** Nothing from any real organization is ever committed here. What Steno knows about one lives in [`organizations/`](organizations/README.md), which git ignores.
 
 ## Documentation
 
@@ -34,7 +34,7 @@ Each layer rests on the one below it.
 |---|---|
 | [Overview](docs/README.md) | The loop, and how a change is checked |
 | [The context layer](docs/context-layer.md) | The four pillars, how agents use them, and how they stay current |
-| [Packages](docs/packages.md) | One package per part of the work, and where private information goes |
+| [Packages](docs/packages.md) | How the folders follow the layers, and where private information goes |
 | [First version](docs/first-version.md) | What gets built first, and what waits |
 
 ---

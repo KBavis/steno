@@ -1,6 +1,8 @@
-# What Steno knows about real systems. Everything here stays private.
-/systems/*
-!/systems/README.md
+# What Steno knows about real organizations. Everything here stays private.
+/organizations/*
+!/organizations/README.md
+# The folder's earlier name, still ignored so nothing left there can be added.
+/systems/
 
 # Local config and secrets
 .env

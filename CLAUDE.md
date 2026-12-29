@@ -2,6 +2,8 @@
 
 A layered system for building software with AI agents: the whole agentic development lifecycle, with the context layer as one part of it. Packaged as a small Claude Code plugin. **Design stage: the plugin isn't built yet.**
 
+**These instructions are for working on Steno itself.** When you work in a repository under `organizations/`, follow that repository's and that organization's own instructions instead.
+
 ## Start here
 
 - `README.md` has the layers and principles. `docs/README.md` has the loop and how a change is checked. `docs/context-layer.md` has the four pillars. `docs/packages.md` has the planned folders. `docs/first-version.md` has what gets built first.
@@ -18,5 +20,5 @@ A layered system for building software with AI agents: the whole agentic develop
 - **The owner merges.** Claude opens PRs, never merges them, and never pushes to `main`.
 - **Status follows the PR:** an open PR moves its issue to In Review; merging moves it to Done.
 - **Branches:** `type/short-name`, matching the issue's type label (`feature`, `bug`, `refactor`, `docs`, `design`).
-- **The repository is public and generic.** Nothing from any real organization goes in, ever: no names, context, settings, evals, or results. That covers files, commit messages, branch names, issues, and pull requests. It all lives in `systems/`, which git ignores. Never use `git add --force` there, and use made-up examples everywhere else.
+- **The repository is public and generic.** Nothing from any real organization goes in, ever: no names, context, settings, evals, or results. That covers files, commit messages, branch names, issues, and pull requests. It all lives in `organizations/`, which git ignores. Never use `git add --force` there, and use made-up examples everywhere else.
 - **Docs** are Markdown, short, and in plain words.

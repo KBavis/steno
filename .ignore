@@ -1,2 +1,2 @@
-# Git ignores systems/, but agents still need to search it.
-!/systems/*
+# Git ignores organizations/, but agents still need to search it.
+!/organizations/*
