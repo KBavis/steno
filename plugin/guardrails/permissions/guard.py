@@ -9,8 +9,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+for part in ("gates", "permissions"):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / part))
 from answers import READERS, Stop, ask, deny  # noqa: E402
+from gate import Gate  # noqa: E402
 from live import Live  # noqa: E402
 from settings import Settings  # noqa: E402
 from shell import split  # noqa: E402
@@ -44,8 +46,9 @@ def inside(path, folder):
     return path == folder or folder in path.parents
 
 
-class Guard(Live):
-    def __init__(self, cwd):
+class Guard(Live, Gate):
+    def __init__(self, cwd, agent=""):
+        self.agent = agent
         self.cwd = Path(cwd)
         self.settings = Settings()
         self.org = self.settings.folder
@@ -81,6 +84,7 @@ class Guard(Live):
             deny("the copies in the organization's repos folder are only for reading. Work in a separate clone.")
         if self.org and path in (self.org / "settings.md", self.org / "onboarding.json"):
             ask("this changes the organization's limits.")
+        self.gate_edit(path)
 
     # Shell commands
 
@@ -150,6 +154,7 @@ class Guard(Live):
                     ask("this may change the organization's limits.")
             self.check_live(program, args, given + exported, bodies)
         self.check_merge(program, args)
+        self.gate_command(program, args)
 
     def git_folder(self, args):
         """Drops git's own options from the front. The folder from -C is kept in self.git_cwd."""
@@ -218,6 +223,7 @@ class Guard(Live):
             if target and tool not in ("Read", "Grep", "Glob"):
                 self.check_write(target)
         elif tool.startswith("mcp__"):
+            self.gate_tool(tool, given)
             if re.search(r"(merge_pull_request|enable\w*auto_?merge|merge_merge_request)$", tool):
                 self.merge("/".join(str(given[k]) for k in ("owner", "repo") if given.get(k)))
             for key in ("command", "cli_command", "sql"):
@@ -232,7 +238,7 @@ class Guard(Live):
 def main():
     try:
         call = json.load(sys.stdin)
-        Guard(call.get("cwd") or os.getcwd()).check(call.get("tool_name", ""), call.get("tool_input") or {})
+        Guard(call.get("cwd") or os.getcwd(), call.get("agent_type") or "").check(call.get("tool_name", ""), call.get("tool_input") or {})
         return
     except Stop as stop:
         decision, reason = stop.decision, stop.reason
