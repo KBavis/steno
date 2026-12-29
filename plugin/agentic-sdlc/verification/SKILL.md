@@ -7,13 +7,20 @@ description: Checks a finished code change before anyone decides on it. Runs the
 
 Find out whether a change does what its plan says without breaking anything, and leave proof. You don't decide how risky the change is. Classification does that afterwards.
 
+## Building it, or only checking it?
+
+- **Building:** you wrote this change, or were asked to finish it. Commit and fix as described below.
+- **Only checking:** someone asked you to check a change. Leave their branch exactly as it is: no commits, no fixes, no new files. Work in a separate checkout of the commit they gave you, keep new tests in the evidence folder, and offer them at the end. A new commit would mean the person judged one version and the record covers another.
+
+If you can't tell, only check.
+
 ## Before you start
 
 1. **Find the change record**, `history/changes/<date>-<slug>.md` or `history/projects/<project>/changes/<date>-<slug>.md`, in the folder named by `STENO_ORG_DIR`. If the variable is missing, ask where the record is. Never write records into the code repository. If the change has no record, copy the template from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md`.
 2. **Read the plan** in it: the outcomes, how each will be verified, the likely impact, and how to undo it. If there is no plan, write the request as a short list of outcomes and have the person confirm it. Don't work the plan out from the code.
 3. **Read `settings.md`** in the same folder for this repository's check and test commands, risky areas, limits, and `failed rounds` if set. If the commands aren't there, find them in the repository's own docs and CI files, and note that.
-4. **Commit the change on its branch.** Note the base it branched from.
-5. **For new behavior, get tests written from the plan.** Start the `plan-tester` agent with the plan, the public names it needs to call, and a separate checkout of the base version (`git worktree add --detach <temporary folder> <base>`), so it can't see the new code. Copy its tests into the project and commit them now, before round 1, because proof belongs to one exact commit. Where it says the plan is unclear, pick the safest behavior and record the choice. Stop and ask only in a risky area, or where the choice is hard to undo.
+4. **Commit the change on its branch.** When only checking, ask the person to commit it if they haven't. Note the base it branched from.
+5. **For new behavior, get tests written from the plan.** Start the `plan-tester` agent with the plan, the public names it needs to call, and a separate checkout of the base version (`git worktree add --detach <temporary folder> <base>`), so it can't see the new code. When building, copy its tests into the project and commit them now, before round 1, because proof belongs to one exact commit. When only checking, save them in the evidence folder and run them from there against your separate checkout. If they only run from inside the project, copy them into that checkout. Where it says the plan is unclear, pick the safest behavior and record the choice. Stop and ask only in a risky area, or where the choice is hard to undo.
 6. **Make the evidence folder** beside the record, named `<date>-<slug>.evidence/`, with a folder for each round: `round-1/`, `round-2/`.
 
 Use only made-up data. Never use production logins or data.
@@ -60,7 +67,7 @@ A proven problem that was there before this change doesn't fail the round. Recor
 
 ## When a round fails
 
-1. Record the round: what failed, and the proof.
+1. Record the round: what failed, and the proof. **When only checking, stop here** and report it. The fix is theirs to make or ask for.
 2. Go back to building. Fix the code, not the test. Keep the prover's failing test as a permanent test in the project.
 3. Commit, then start a new round **from step 1**. A fix can break something else, so nothing carries over from the last round.
 
@@ -90,6 +97,9 @@ Tell the person, in a few plain lines: the result, how many rounds it took, what
 
 - **Passed**
 - **Passed, with risks waiting for sign-off**
+- **Failed**, when only checking
 - **Stopped, needs a person**
+
+When only checking, say which new tests you wrote and where they are, and offer to add them.
 
 If it passed, classification is next. Don't suggest a risk level, and don't merge.
