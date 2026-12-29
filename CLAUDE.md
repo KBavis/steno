@@ -4,7 +4,7 @@ A layered system for building software with AI agents: the whole agentic develop
 
 ## Start here
 
-- `README.md` has the layers and principles. `docs/README.md` has the loop and how a change is checked. `docs/context-layer.md` has the four pillars. `docs/packages.md` has the planned folders. `docs/first-version.md` has what gets built first.
+- `README.md` has the layers and principles. `docs/README.md` has the loop and how a change is checked. `docs/context-layer.md` has the four pillars. `docs/onboarding.md` has how an organization is set up. `docs/organization-folder.md` has where private information goes. `docs/packages.md` has the planned folders. `docs/first-version.md` has what gets built first.
 - Points marked proposed or recommended aren't agreed. Raise them with the owner before relying on them. Design choices belong to the owner.
 - The plugin is being built in `plugin/`, one part per pull request, each with its own issue.
 - Issues and pull requests up to #85 describe Steno's first version, kept on the `archive/architecture-engine` branch. Don't follow its decisions (D1–D150) unless the owner brings one back.
@@ -18,5 +18,5 @@ A layered system for building software with AI agents: the whole agentic develop
 - **The owner merges.** Claude opens PRs, never merges them, and never pushes to `main`.
 - **Status follows the PR:** an open PR moves its issue to In Review; merging moves it to Done.
 - **Branches:** `type/short-name`, matching the issue's type label (`feature`, `bug`, `refactor`, `docs`, `design`).
-- **The repository is public and generic.** Nothing from any real organization goes in, ever: no names, context, settings, evals, or results. That covers files, commit messages, branch names, issues, and pull requests. It all lives in `systems/`, which git ignores. Never use `git add --force` there, and use made-up examples everywhere else.
+- **The repository is public and generic.** Nothing from any real organization goes in, ever: no names, context, settings, evals, or results. That covers files, commit messages, branch names, issues, and pull requests. It all lives in a private folder outside this repository. Git ignores `organizations/` and `systems/` here as a safety net, so never use `git add --force` on them. Use made-up examples.
 - **Docs** are Markdown, short, and in plain words.
