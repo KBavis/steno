@@ -112,18 +112,20 @@ def describe(suggestion):
 
 
 def suggest(args):
+    message = "Suggestion saved and hidden. Ask the person for their own call first."
     try:
         facts = json.load(sys.stdin)
         suggestion = judge(facts)
     except (ValueError, TypeError, AttributeError, KeyError) as error:
         suggestion = {"commit": args.commit, "level": "deep", "always_needs_person": False,
                       "reasons": [{"level": "deep", "why": f"unsure: facts unreadable ({error})"}]}
+        message = f"The facts couldn't be read, so the change wasn't judged ({error}). Fix them and run this again."
     if suggestion["commit"] != args.commit:
         raise SystemExit("The facts are for a different commit. Judge the change again.")
     if EMPTY not in args.record.read_text().split("## 8. ")[-1]:
         raise SystemExit("The person has already judged this record.")
     hidden_file(args.record).write_text(json.dumps(suggestion, indent=2))
-    print("Suggestion saved and hidden. Ask the person for their own call first.")
+    print(message)
 
 
 def reveal(args):

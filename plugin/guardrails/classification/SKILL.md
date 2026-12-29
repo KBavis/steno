@@ -18,7 +18,7 @@ This is a suggestion only. **It never merges anything, and a person merges every
 ## Steps
 
 1. Check that sections 1 to 6 of the change record are filled in. If not, say which step is missing and stop.
-2. Start the `classifier` agent with the path of the record and the commit. It saves its suggestion without telling you what it is. **Don't open the hidden file, and don't guess the result aloud.**
+2. Start the `classifier` agent with the path of the record and the full commit id. It saves its suggestion without telling you what it is. **Don't open the hidden file, and don't guess the result aloud.**
 3. Give the person a short catch-up: the goal, what changed, the proof, and any open risks. Then ask for their own call, low, quick look, or deep look, and a one-line reason.
 4. Save their call, which also shows the suggestion:
 
