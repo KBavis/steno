@@ -46,6 +46,7 @@ The four pillars belong to the whole organization, not to one repository.
     incidents/          what happened, the cause, and the fix
     changes/            work that isn't part of a project
   evals/                tasks and results
+  repos/                copies of the organization's repositories, which agents read directly
 ```
 
 Start with one file per folder and split it when it gets hard to read. Records under `history/` are always one file each, so several agents can write at once.
@@ -54,7 +55,7 @@ Start with one file per folder and split it when it gets hard to read. Records u
 
 - Never put it inside this repository. As a safety net, git here ignores any top-level `organizations/` or `systems/` folder.
 - Never write passwords or keys in it.
-- Nothing backs it up by default. Making it a private repository of its own adds a backup and a history of edits.
+- Nothing backs it up by default. Making it a private repository of its own adds a backup and a history of edits. If you do, have its `.gitignore` leave out `repos/`.
 - An agent running in the cloud can't reach a folder that's only on someone's computer.
 
 ## Later: a shared database
