@@ -5,6 +5,7 @@ suggest: read facts as JSON on stdin and save the suggestion, without showing it
 reveal:  save the person's own call, then show the suggestion next to it.
 """
 import argparse
+import base64
 import datetime
 import json
 import pathlib
@@ -90,7 +91,8 @@ def judge(facts, low_kinds=LOW_RISK_KINDS):
 
 
 def hidden_file(record):
-    return record.with_name(f".{record.stem}.suggestion.json")
+    """Saved scrambled, so opening it by accident doesn't give the result away. It isn't a lock."""
+    return record.with_name(f".{record.stem}.suggestion.txt")
 
 
 def fill(text, heading, body):
@@ -130,7 +132,7 @@ def suggest(args):
     if suggestion["commit"] != args.commit:
         raise SystemExit("The facts are for a different commit. Judge the change again.")
     refuse_if_judged(args)
-    hidden_file(args.record).write_text(json.dumps(suggestion, indent=2))
+    hidden_file(args.record).write_bytes(base64.b64encode(json.dumps(suggestion).encode()))
     print(message)
 
 
@@ -138,7 +140,7 @@ def reveal(args):
     hidden = hidden_file(args.record)
     if not hidden.exists():
         raise SystemExit("No suggestion saved yet.")
-    suggestion = json.loads(hidden.read_text())
+    suggestion = json.loads(base64.b64decode(hidden.read_bytes()))
     if suggestion["commit"] != args.commit:
         raise SystemExit("There is a newer commit. Judge the change again before asking the person.")
     refuse_if_judged(args)
