@@ -12,10 +12,10 @@ Each layer rests on the one below it.
 
 | Layer | What it holds |
 |---|---|
-| **You** | A person chooses the work, confirms the intent, reviews high-risk changes, and approves releases |
+| **You** | A person chooses the work, confirms the intent, reviews what needs a person, and approves releases |
 | **Parallel threads** | Several changes in progress at once, with a limit on how many can wait for a person |
 | **The loop** | Find, plan, build, verify, release, watch |
-| **What makes it trustworthy** | Classification, documentation, the audit trail, permissions |
+| **What makes it trustworthy** | Gates, risk rules, the audit trail, permissions, evals |
 | **The context layer** | Domain, Architecture, Rules, History |
 | **What it runs on** | Claude Code and a small plugin |
 

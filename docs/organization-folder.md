@@ -5,7 +5,7 @@ Where Steno keeps what it knows about one real organization. **A first version i
 > **In one minute**
 > - It's a private folder **outside** this repository, and the plugin is told where it is.
 > - It holds plain files, for now.
-> - Agents reach what's in it through five tools, so a database can replace the files later without changing the plugin.
+> - Agents reach what's in it through a few tools, so a database can replace the files later without changing the plugin.
 
 Plain files are agreed. The location, the tools, and the layout are proposed.
 
@@ -21,6 +21,8 @@ One small MCP server, the standard way to give an agent tools, is the way in for
 | `gaps` | Lists, adds, and closes gaps | Closing one needs the entry that fills it |
 | `confirm` | Marks one or more entries as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
 
+Four more tools move a change along: `agree`, `status`, `start_check`, and `finish_check`. See [Gates](../plugin/guardrails/gates/README.md).
+
 Code, tickets, and cloud settings are read with their own tools, not through these. People can open and correct the files directly.
 
 ## What's in it
@@ -30,7 +32,7 @@ The four pillars belong to the whole organization, not to one repository. Only s
 ```
 <organization>/
   summary.md            the one page loaded when a session starts
-  settings.md           limits, connections and sign-offs, then what was found for each system, with sources
+  settings.md           limits, risky files, connections and sign-offs, then what was found for each system, with sources
   onboarding.json       each answer and finding, who or what it came from, and when
   gaps.md               what's still missing, and who could fill it
   blocked-words.txt     names that must never appear in a Steno commit
@@ -47,6 +49,7 @@ The four pillars belong to the whole organization, not to one repository. Only s
     incidents/          what happened, the cause, and the fix
     changes/            work that isn't part of a project
   evals/                tasks and results
+  gates/                what was agreed and checked for each change, written only by the tools
   repos/                copies of the organization's repositories, for agents to read and never change
 ```
 

@@ -1,6 +1,6 @@
 # Packages
 
-How the folders follow the system's [layers](../README.md#the-layers). **A first version is built, except `lookup/`, `connections/`, `release/`, `monitoring/`, `documentation/`, and `permissions/`.** The names of the three main folders are agreed. What's inside each one is proposed.
+How the folders follow the system's [layers](../README.md#the-layers). **A first version is built, except `lookup/`, `connections/`, `release/`, `monitoring/`, and `documentation/`.** The names of the three main folders are agreed. What's inside each one is proposed.
 
 > **In one minute**
 > - Three folders hold the parts agents use: `context-layer/`, `agentic-sdlc/`, and `guardrails/`.
@@ -26,19 +26,17 @@ steno/
     context-layer/
       lookup/             finding things, citing them, keeping them current
       onboarding/         setting up an organization, or one part of it again
-      tools/              the five tools that reach the organization folder
+      tools/              the tools that reach the organization folder
       connections/        read-only access to outside tools
       templates/          blank pages for the four pillars, settings, and projects
     agentic-sdlc/
-      planning/           playing back the request, challenging it, the short plan
-      implementation/     how agents write a change, and when they stop to ask
-      verification/       checks, the four reviews, and testing each finding
+      change/             from request to checked pull request, and the checker agent
       release/            merging and deploying
       monitoring/         watching after a deploy, alerts, incidents
     guardrails/
-      classification/     does a person need to look, and why
+      gates/              what a change can't pass without a yes or proof, and its record
+      classification/     the rules for simple or risky, in one file
       documentation/      page updates and the one-minute note
-      audit-trail/        each change's record
       permissions/        what agents may and may not do
       evals/              tests of how well all of this works
   docs/
