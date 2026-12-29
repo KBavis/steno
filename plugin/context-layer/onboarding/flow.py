@@ -7,7 +7,8 @@ the onboarding part of settings.md. Needs only Python 3.
   flow.py next                      the next question or step, or done
   flow.py show ID                   one question, with its current answer
   flow.py answer ID [CHOICE ...] [--text TEXT] --by NAME
-  flow.py found FILE                save systems and findings from a JSON file
+  flow.py found FILE [--draft]      save systems and findings from a JSON file, or
+                                    with --draft, only check the file
   flow.py allow-merge SYSTEM yes|no --by NAME
                                     whether agents may merge there. Off unless a person says yes
   flow.py drop-system ID            remove a system and its findings
@@ -156,18 +157,24 @@ def outcome(flow, state):
                 if values:
                     settings[system][f["id"]] = "; ".join(values)
                 continue
-            if found.get("unknown"):
-                careful = by_value(f).get(f.get("unknown"), {}).get("set", f.get("unknown"))
-                values += [careful] if careful else []
-                note = " (not found, so this is the careful choice)" if careful else ""
-                if careful != "":  # an empty careful choice means there's nothing to add
-                    gaps.append({"id": f["id"], "gap": f"Couldn't find: {f['what']}. Looked in: {found['unknown']}"}
-                                | ({"system": system} if system else {}))
+            seen = "" if f["shown_in"] in state["answers"] else ". Not confirmed yet"
+            text, note = found.get("text", ""), ""
+            if found.get("source"):
+                note = f" (from {short(found['source'])}{seen})"
+            if found.get("unknown") and not f.get("exact"):
+                # Say plainly that it isn't known, so the careful choice never reads like a fact.
+                if values and not text:  # a fixed list with nothing to add
+                    note = ""
+                else:
+                    values.append("unknown")
+                    values += [f"until someone knows, {f['careful']}"] if f.get("careful") else []
+                    values += [f"found so far: {text}"] if text else []
             else:
                 values += [by_value(f)[found["choice"]]["set"]] if found.get("choice") else []
-                values += [found["text"]] if found.get("text") else []
-                seen = f["shown_in"] in state["answers"]
-                note = f" (from {found['source']}{'' if seen else '. Not confirmed yet'})"
+                values += [text] if text else []
+            if found.get("unknown") and not f.get("no_gap"):
+                gaps.append({"id": f["id"], "gap": f"Couldn't find: {f['what']}. Looked in: {found['unknown']}"}
+                            | ({"system": system} if system else {}))
             if f.get("exact"):  # a hook reads this line, so write only the list itself
                 if values:
                     settings[system][f["id"]] = "; ".join(values)
@@ -188,6 +195,11 @@ def may_merge(state, system):
 
 def names_in(text):
     return [one_line(part) for part in text.split(";") if one_line(part)]
+
+
+def short(source):
+    """Shorten links to one version of a file. onboarding.json keeps the full link."""
+    return re.sub(r"https://[^/\s]+/[^/\s]+/([^/\s]+)/(?:blob|tree|src)/([0-9a-f]{7})[0-9a-f]*/([^\s,;)]+)", r"\1/\3@\2", source)
 
 
 def org_dir():
@@ -294,8 +306,10 @@ def save_found(flow, state, data):
         entry = {k: str(item[k]).strip() for k in ("text", "choice", "source", "unknown") if item.get(k)}
         no_login(" ".join(entry.values()), where)
         if entry.get("unknown"):
-            if len(entry) > 1:
-                raise FlowError(f"{where}: it's either found or unknown, not both")
+            if entry.get("choice"):
+                raise FlowError(f"{where}: a choice means it's known. Put what you did find in text, with its source")
+            if entry.get("text") and not entry.get("source"):
+                raise FlowError(f'{where}: say where the text came from with "source"')
         elif not entry.get("source"):
             raise FlowError(f'{where}: say where this came from with "source", or use "unknown" to say where you looked')
         elif f.get("options"):
@@ -332,7 +346,7 @@ def describe(question, flow, state):
                                             for q in ordered(flow, "later") if q["id"] not in answers]}
     shown = dict(question)
     if question["kind"] == "find":
-        hidden = ("shown_in", "per", "always", "unknown")
+        hidden = ("shown_in", "per", "always", "no_gap")
         shown["systems"] = state["systems"]
         shown["to_find"] = [{k: v for k, v in f.items() if k not in hidden}
                             | ({"for_systems": who or "each system you find"} if f.get("per") else {})
@@ -381,8 +395,8 @@ def check_flow(flow):
             problems.append(f"{f['id']}: must be shown at a question after the look step")
         if f.get("exact") and f.get("options"):
             problems.append(f"{f['id']}: an exact list can't have options")
-        if f.get("options") and f.get("unknown") not in by_value(f):
-            problems.append(f"{f['id']}: unknown must point at the careful option")
+        if f.get("options") and not f.get("careful"):
+            problems.append(f"{f['id']}: say what to do until it's known, with careful")
     return problems
 
 
@@ -393,6 +407,7 @@ def run(argv):
     parser.add_argument("choices", nargs="*")
     for option in ("--text", "--by", "--system"):
         parser.add_argument(option, default="")
+    parser.add_argument("--draft", action="store_true")
     args = parser.parse_args(argv)
     flow = load_flow()
     if args.command == "check":
@@ -412,10 +427,10 @@ def run(argv):
     if args.command == "next":
         return describe(next_question(flow, state), flow, state)
     if args.command == "status":
-        settings, gaps = outcome(flow, state)
+        settings, _ = outcome(flow, state)
         return {"settings": settings.pop(None), "systems": {
                     s: info | {"settings": settings[s]} for s, info in state["systems"].items()},
-                "gaps": gaps, "still_to_find": [f["id"] for f, _ in missing(flow, state)],
+                "still_to_find": [f["id"] for f, _ in missing(flow, state)],
                 "still_to_ask": [q["id"] for q in ordered(flow) if q["kind"] != "find" and q["id"] not in answers],
                 "next": describe(next_question(flow, state), flow, state)}
     if args.command in ("show", "answer") and args.id not in questions:
@@ -439,11 +454,13 @@ def run(argv):
     if args.command == "found":
         unanswered = [q["id"] for q in ordered(flow)[:[q["kind"] for q in ordered(flow)].index("find")]
                       if q["id"] not in answers]
-        if stop or unanswered:
+        if stop or unanswered and not args.draft:
             raise FlowError(f"Answer {stop['id'] if stop else unanswered[0]} first. Nothing may be read before that")
         if not args.id or not Path(args.id).is_file():
             raise FlowError("Give the path of a JSON file with what you found")
         saved = save_found(flow, state, json.loads(Path(args.id).read_text(encoding="utf-8-sig")))
+        if args.draft:
+            return {"fits": saved, "saved": "nothing"}
         return finish(saved=saved, add_gaps=[g for g in outcome(flow, state)[1]
                                              if key(g, g.get("system")) in saved])
     if args.command == "allow-merge":
