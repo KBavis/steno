@@ -28,6 +28,15 @@ class StoreTest(unittest.TestCase):
         entry = self.store.read(entry_id)
         self.assertEqual((entry["status"], entry["source"]), ("guess", "https://example.com/policy"))
 
+    def test_several_are_confirmed_together_or_not_at_all(self):
+        ids = [self.fact(title=title)["id"] for title in ("One", "Two")]
+        for wrong in ([*ids, "rules/none"], [], ids[0]):
+            with self.assertRaises(StoreError):
+                self.store.confirm(by="Ada", ids=wrong)
+        self.assertEqual(self.store.search(status="guess")["total"], 2)
+        self.assertEqual(self.store.confirm(by="Ada", ids=[*ids, ids[0]])["ids"], ids)
+        self.assertEqual(self.store.search(status="confirmed")["total"], 2)
+
     def test_a_page_marked_confirmed_without_a_source_is_a_guess(self):
         (self.root / "domain").mkdir()
         (self.root / "domain/a.md").write_text("---\nid: domain/a\nstatus: confirmed\nsource:\n---\nHi")

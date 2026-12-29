@@ -232,16 +232,30 @@ class Store:
         header = {"id": entry_id, "title": one_line(title), "pillar": pillar}
         return {"path": path, "header": header, "body": ""}
 
-    def confirm(self, id, by):
+    def confirm(self, id=None, by=None, ids=None):
         if not one_line(by):
             raise StoreError("Say which person checked it.")
+        if not isinstance(ids or [], list):
+            raise StoreError("ids must be a list.")
+        wanted = list(dict.fromkeys([*([id] if id else []), *(ids or [])]))
+        if not wanted:
+            raise StoreError("Say which entry: id, or ids for several.")
         with self.lock():
-            entry = self.find(id)
-            # The person who confirms a fact counts as its source if it had none.
-            entry["header"]["source"] = entry["header"].get("source") or one_line(by)
-            entry["header"]["status"] = "confirmed"
-            self.save(entry, by)
-        return {"id": id, "status": "confirmed", "source": entry["header"]["source"]}
+            # Find every entry before changing any, so one wrong id confirms nothing.
+            entries, problems = [], []
+            for entry_id in wanted:
+                try:
+                    entries.append(self.find(entry_id))
+                except StoreError as error:
+                    problems.append(str(error))
+            if problems:
+                raise StoreError("Nothing was confirmed. " + " ".join(problems))
+            for entry in entries:
+                # The person who confirms a fact counts as its source if it had none.
+                entry["header"]["source"] = entry["header"].get("source") or one_line(by)
+                entry["header"]["status"] = "confirmed"
+                self.save(entry, by)
+        return {"status": "confirmed", "ids": wanted}
 
     def gaps(self, action="list", missing=None, part=None, who=None, gap=None, entry=None):
         path = self.root / "gaps.md"
