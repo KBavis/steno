@@ -112,14 +112,7 @@ Every entry needs its source. Without one it's a guess. Link to things that are 
 
 Never confirm an entry on the person's behalf. They check the entries screen by screen, as below.
 
-**If the Steno tools aren't connected,** say so, and call the same store from Python instead of writing the files by hand. It has the same tools with the same inputs, and it needs `STENO_ORG_DIR` to be set:
-
-```
-cd "${CLAUDE_PLUGIN_ROOT}/context-layer/tools"
-python3 -c "from server import call; print(call('record', {'title': 'Who the customers are', 'pillar': 'domain', 'body': 'People with gardens.', 'source': 'README.md, line 12', 'by': 'Claude'}))"
-```
-
-Nothing asks for approval on this path, so ask the person yourself before you confirm anything or save the summary.
+**If the Steno tools aren't connected,** don't write the files another way, because that skips the person's approval. The usual cause is that `STENO_ORG_DIR` wasn't set when Claude Code started, or that `python3` isn't installed. Tell the person which one to fix, and to restart Claude Code and run onboarding again. Nothing is lost, because `flow.py` saves each answer.
 
 ## Show it once
 
@@ -154,7 +147,7 @@ At `summary`, draft one page from [the template](../templates/summary.md): the p
 
 - Use only what the person confirmed. Leave out guesses and anything off limits.
 - Show the whole page and correct it with the person. Then save it with the `record` tool, with the id `summary`. Claude Code may ask the person to approve that save.
-- Save it before answering the question. In `--text`, say only that the page was saved. If the Steno tools aren't connected, write `summary.md` in the organization folder.
+- Save it before answering the question. In `--text`, say only that the page was saved.
 
 When a later answer changes something on this page, such as a new system, update the page the same way.
 
@@ -172,7 +165,7 @@ If you can't start a fresh agent, say so in the result, because then the test pr
 
 Someone may ask you to draft a setup before the person who decides is there. Read only the repos you've been told you may read. Save no answers, because they aren't yours to give.
 
-1. Draft entries with `record`. They stay guesses.
+1. Draft entries with `record`. They stay guesses. Without the Steno tools, put the drafts in `drafts/` instead.
 2. Keep the findings in `drafts/findings.json` in the organization folder. Check them with `flow.py found drafts/findings.json --draft`, which saves nothing.
 3. Leave a short note in `drafts/` saying what's done and what's left.
 
