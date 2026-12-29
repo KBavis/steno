@@ -37,6 +37,7 @@ class ServerTest(unittest.TestCase):
                                   input=json.dumps(call), capture_output=True, text=True).stdout
         self.assertIn('"permissionDecision": "ask"', hook("confirm", "rules/a"))
         self.assertIn('"permissionDecision": "ask"', hook("record", "settings"))
+        self.assertIn('"permissionDecision": "ask"', hook("record", "summary"))
         self.assertEqual(hook("record", "rules/a"), "")
 
 

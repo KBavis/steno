@@ -42,7 +42,7 @@ The ticket tool stays the place where work is tracked. If there isn't one, the l
 ## How agents use it
 
 - **All the repositories are cloned into one local folder,** so an agent can follow a request from one to the next.
-- **A one-page summary is always loaded** (planned; for now agents open it with `read`)**:** the purpose, the vocabulary, the hard rules, and where to look. Everything else is looked up through [five tools](./organization-folder.md#the-tools) when a question needs it.
+- **A one-page summary is loaded when a session starts:** the purpose, the vocabulary, the hard rules, and where to look. Everything else is looked up through [five tools](./organization-folder.md#the-tools) when a question needs it.
 - **Outside tools are connected once,** with read-only access: the cloud account and the issue tracker.
 - **Agents see the real database structure but query only fake data.** Personal data stays out of reach, logs included.
 

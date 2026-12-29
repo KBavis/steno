@@ -5,32 +5,33 @@ Where Steno keeps what it knows about one real organization. **A first version i
 > **In one minute**
 > - It's a private folder **outside** this repository, and the plugin is told where it is.
 > - It holds plain files, for now.
-> - Agents reach it only through five tools, so a database can replace the files later without changing the plugin.
+> - Agents reach what's in it through five tools, so a database can replace the files later without changing the plugin.
 
 Plain files are agreed. The location, the tools, and the layout are proposed.
 
 ## The tools
 
-One small MCP server, the standard way to give an agent tools, is the only way in.
+One small MCP server, the standard way to give an agent tools, is the way in for agents. Onboarding is the exception: its script writes `onboarding.json` and its own part of `settings.md`.
 
 | Tool | What it does | Limit |
 |---|---|---|
 | `search` | Finds entries by words, pillar, or project | Returns short results with the source, the date, and whether each is confirmed or a guess |
 | `read` | Opens one entry, such as a whole project with its decisions and changes | Read-only |
-| `record` | Adds or updates a fact, decision, incident, project, or piece of work | Saved as a guess if it has no source |
+| `record` | Adds or updates a fact, decision, incident, project, or piece of work | Saved as a guess until a person confirms it |
 | `gaps` | Lists, adds, and closes gaps | Closing one needs the entry that fills it |
-| `confirm` | Marks an entry as checked by a person | Asks the person before it runs |
+| `confirm` | Marks an entry as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
 
 Code, tickets, and cloud settings are read with their own tools, not through these. People can open and correct the files directly.
 
 ## What's in it
 
-The four pillars belong to the whole organization, not to one repository.
+The four pillars belong to the whole organization, not to one repository. Only some settings are kept per **system**, which is one or more repositories that run and get released together.
 
 ```
 <organization>/
-  summary.md            the one page that's always loaded
-  settings.md           each repository's checks, risky areas, what agents must not touch
+  summary.md            the one page loaded when a session starts
+  settings.md           limits, connections and sign-offs, then each system's hosting, database, checks and releases
+  onboarding.json       each onboarding answer, who gave it, and when
   gaps.md               what's still missing, and who could fill it
   blocked-words.txt     names that must never appear in a Steno commit
   domain/               the business, its words, and how things work today
@@ -46,7 +47,7 @@ The four pillars belong to the whole organization, not to one repository.
     incidents/          what happened, the cause, and the fix
     changes/            work that isn't part of a project
   evals/                tasks and results
-  repos/                copies of the organization's repositories, which agents read directly
+  repos/                copies of the organization's repositories, for agents to read and never change
 ```
 
 Start with one file per folder and split it when it gets hard to read. Records under `history/` are always one file each, so several agents can write at once.
