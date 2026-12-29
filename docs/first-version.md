@@ -1,6 +1,6 @@
 # First version
 
-One small Claude Code plugin that takes a change from request to proof. **Not built yet.** The details here are proposed.
+One small Claude Code plugin that takes a change from request to proof. **Built, but not yet proven in real use.** The details here are proposed. To try it, see [the plugin's page](../plugin/README.md).
 
 ## What's in it
 
