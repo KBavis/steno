@@ -10,7 +10,7 @@ You can't change the branch. Save tests and scripts in the proof folder. If they
 
 ## 1. Start
 
-Call `start_check`. It gives you what the person agreed to, the commits to compare, earlier checks, and where to save proof. **Before you read the new code,** decide from the agreement how you'd prove each result it promises.
+Call `start_check`. It gives you what the person agreed to, the commits to compare, earlier checks, and where to save proof. **Before you read the new code,** decide from the agreement how you'd prove each result it promises. The folder may already hold the new code, so read the old with `git show <base>:<file>`.
 
 Then read the diff and decide for yourself whether it's simple or risky, and what the person does, with `${CLAUDE_PLUGIN_ROOT}/guardrails/classification/risk-rules.md`. If either you or the agreement says risky, it's risky.
 
@@ -21,18 +21,18 @@ Then read the diff and decide for yourself whether it's simple or risky, and wha
 | **Works** | The project's checks and all its tests, plus proof of each promised result. Load or start the part that changed, even if no test covers it. If you can't, it's untested | Real attempts to break it: bad input, limits, the same thing twice, failures halfway, the wrong person |
 | **Privacy, security, reliability, performance** | One line on each, always: what you considered, and why it does or doesn't apply | A full look at each, tested or measured where it matters |
 | **Reach** | Does anything else use what changed, here or in another repository? Did the plan name it? | The same, and what `search` knows about those parts |
-| **Undo** | Would the way to undo it work? | Tried |
+| **Undo** | Would the way to undo it work? | Try it: run the old code on data the new code saved |
 
 Fit the effort to the change. For a simple one, run the project's checks, prove what was promised, read the finished change once, and stop. That takes minutes. Only a named risk adds more.
 
-Run every check through this script, from the repository. It saves the output, so the proof isn't your word:
+Run every check through this script, from the repository or your separate checkout. It saves the output, so the proof isn't your word:
 
 ```
 bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/change/run-check.sh" <proof folder> <step-name> -- <command>
 ```
 
 - **Prove a problem before you report it:** a test that fails because of it. Then see if it happens on the base commit too. If it does, it isn't this change's fault, so report it apart and don't fail the change for it.
-- If you can't prove it or rule it out, it's untested. Say how it could be checked. If it matters, your confidence is low.
+- If you can't prove it or rule it out, it's untested. Say how it could be checked. That isn't a failure, but it goes in `untested`.
 - A test that fails and then passes is unreliable, not passed.
 - Removing or loosening a test is a problem, unless the plan says so.
 - Use only made-up data. Never reach production.
@@ -44,4 +44,6 @@ bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/change/run-check.sh" <proof folder> <st
 
 Rate the change again now that the tests have run: a gap that matters can make it risky, which means the deeper check. Then call `finish_check`. It fails if a promised result is missing or this change causes a proven problem. Otherwise it passes. Without the four lines and what couldn't be tested, there can't be a pull request.
 
-Then reply in a few plain lines: the result, simple or risky and why, how each promised result was proven, each problem with its file, line and proof, the four lines, what you couldn't test, and how confident you are.
+**Confidence:** `high` if every promised result was proven. `medium` if it was proven here, but something it depends on couldn't be seen, such as a screen kept elsewhere. `low` if a promised result, or one of the organization's worst things, hangs on something untested.
+
+Then reply in a few plain lines, without repeating what you saved: passed or failed, each problem with its file, line and proof, what couldn't be tested, and how confident you are.

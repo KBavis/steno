@@ -23,13 +23,13 @@ Trace what the change can reach: who or what uses the code, data or screen it to
 
 **For anything else, one yes makes it risky:**
 
-- Could it cause one of the worst things on the organization's list, in its Domain notes?
+- Could it cause one of the worst things on the organization's list? It's in the `summary` or the Domain notes, under what must never go wrong
 - If the old code were put back, would damage remain?
 - Could it go wrong where people rely on it, without anyone noticing soon? Results that quietly get worse count.
 
 A yes names the route: this line, this effect, this person. "It might break something" isn't enough. A no says what you looked at. If the organization has no list yet, treat a change to a rule, a calculation or what someone receives as risky until the person says whether it matters.
 
-A guess can make a change risky. It can't be the reason a change is simple.
+An area note's worst case, noticed and fallback lines help answer these. A guess can make a change risky. It can't be the reason a change is simple.
 
 **An unclear request is risky.** Say what is unclear, and ask one question. The finished change can't lower it. We start too cautious and loosen over time.
 
@@ -53,8 +53,8 @@ Take the first that fits. A person still merges everything.
 
 | | When | What they get |
 |---|---|---|
-| `review` | Access, the database, or a real route to something on the worst-things list. Anything outsiders rely on, new libraries, personal data in a log, these rules, opening something to the internet, or anything that could keep the system down | The change, the risk in one line, and the proof |
+| `review` | Access, the structure of the database (a new saved field counts), or a real route to something on the worst-things list. Anything outsiders rely on, new libraries, personal data in a log, these rules, opening something to the internet, or anything that could keep the system down | The change, the risk in one line, and the proof |
 | `once-over` | Users will notice it. Other server and release settings, routine library updates, removed tests, and log lines that something uses or that you couldn't look up | Before and after, not the code |
 | `nothing` | Everything else | One line |
 
-**Deleting:** when someone asks to delete their own thing, that isn't a loss, and "the database" above means its structure or bulk changes to saved data. So it can be a once-over, but only if tests show that nothing else was removed and the once-over says exactly what goes. Otherwise it's a review.
+**Deleting:** when someone asks to delete their own thing, that isn't a loss, and hiding it instead counts the same. So it can be a once-over, but only if tests show that nothing else was removed and the once-over says exactly what goes. Otherwise it's a review.
