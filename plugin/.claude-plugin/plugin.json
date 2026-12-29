@@ -16,6 +16,12 @@
     }
   },
   "agents": [
+    "./agentic-sdlc/verification/agents/bugs-reviewer.md",
+    "./agentic-sdlc/verification/agents/finding-prover.md",
+    "./agentic-sdlc/verification/agents/plan-tester.md",
+    "./agentic-sdlc/verification/agents/privacy-reviewer.md",
+    "./agentic-sdlc/verification/agents/reliability-reviewer.md",
+    "./agentic-sdlc/verification/agents/security-reviewer.md",
     "./guardrails/classification/agents/classifier.md"
   ]
 }
