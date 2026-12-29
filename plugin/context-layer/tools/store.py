@@ -61,7 +61,9 @@ def set_section(body, name, text, append):
     parts = sections(body)
     found = [p for p in parts if p[0] and section_key(p[0]) == section_key(name)]
     if found:
-        found[0][1] = f"{found[0][1]}\n\n{text}".strip() if append else text
+        # New table rows go right under the table, or they wouldn't be part of it.
+        gap = "\n" if text.startswith("|") and found[0][1].endswith("|") else "\n\n"
+        found[0][1] = f"{found[0][1]}{gap}{text}".strip() if append else text
     else:
         parts.append([name, text])
     return "\n\n".join(f"## {h}\n\n{t}".strip() if h else t for h, t in parts if h or t)
@@ -176,6 +178,9 @@ class Store:
                source=None, by=None, section=None, append=False):
         if append and not section:
             raise StoreError("append needs a section.")
+        # The store writes the header itself, so drop one copied from a template.
+        fields, rest = parse(body)
+        body = rest if "id" in fields else body.strip()
         with self.lock():
             if id in PAGES:
                 path = self.root / f"{id}.md"
@@ -192,7 +197,7 @@ class Store:
             # Changed text hasn't been checked by a person yet.
             header["status"] = "guess"
             entry["body"] = (set_section(entry["body"], section, body, append)
-                             if section else body.strip())
+                             if section else body)
             self.save(entry, by)
         return {"id": header["id"], "status": "guess",
                 "file": entry["path"].relative_to(self.root).as_posix()}
