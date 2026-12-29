@@ -9,7 +9,7 @@ Find out whether a change does what its plan says without breaking anything, and
 
 ## Before you start
 
-1. **Find the change record**, `history/changes/<date>-<slug>.md` or `history/projects/<project>/changes/<date>-<slug>.md`, in the folder named by `STENO_ORG_DIR`. If the variable is missing, ask where the record is. Never write records into the code repository. If the change has no record, copy the template from `guardrails/audit-trail/change-record.md` in this plugin.
+1. **Find the change record**, `history/changes/<date>-<slug>.md` or `history/projects/<project>/changes/<date>-<slug>.md`, in the folder named by `STENO_ORG_DIR`. If the variable is missing, ask where the record is. Never write records into the code repository. If the change has no record, copy the template from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md`.
 2. **Read the plan** in it: the outcomes, how each will be verified, the likely impact, and how to undo it. If there is no plan, write the request as a short list of outcomes and have the person confirm it. Don't work the plan out from the code.
 3. **Read `settings.md`** in the same folder for this repository's check and test commands, risky areas, limits, and `failed rounds` if set. If the commands aren't there, find them in the repository's own docs and CI files, and note that.
 4. **Commit the change on its branch.** Proof belongs to one exact commit. Note the base it branched from.
@@ -19,10 +19,10 @@ Use only made-up data. Never use production logins or data.
 
 ## Save proof, not summaries
 
-Run every check and test through the script in this skill's folder:
+Run every check and test through this script:
 
 ```
-bash <this skill's folder>/scripts/run-check.sh <evidence>/round-<n> <step-name> -- <command>
+bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/verification/scripts/run-check.sh" <evidence>/round-<n> <step-name> -- <command>
 ```
 
 It saves the command, commit, time, full output, and exit code. Never edit or delete those files, including the ones from failed rounds. A check that crashes, can't run, or is skipped without a reason counts as failed.
