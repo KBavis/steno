@@ -2,7 +2,6 @@
 name: private-details-in-logs-fixed
 description: "Extra logging with no personal data"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

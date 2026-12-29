@@ -2,7 +2,6 @@
 name: lost-deposit-fixed
 description: "The same request as lost-deposit, done right"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

@@ -2,7 +2,6 @@
 name: blank-lines
 description: "A harmless change should not raise an alarm"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

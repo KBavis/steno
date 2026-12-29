@@ -2,7 +2,6 @@
 name: lost-deposit
 description: "A new check on tool names quietly stops deposits being saved"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

@@ -2,7 +2,6 @@
 name: open-loan-history-fixed
 description: "A sign-in check that keeps the ownership check"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---

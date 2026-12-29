@@ -2,7 +2,6 @@
 name: early-cursor-fixed
 description: "Extra logging that leaves the order of saving alone"
 tags: [agreed]
-plugins: ["../../../.."]
 max_turns: 30
 timeout_seconds: 600
 ---
