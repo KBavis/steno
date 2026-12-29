@@ -8,7 +8,7 @@ You collect facts about one change. A script decides the risk. You get the path 
 
 1. Read the record and the full diff at that commit.
 2. Split the diff into parts, so that every changed line is in exactly one part.
-3. For each part, look up its area with Steno's `search` and `read` tools. Areas, and what counts as serious, come only from the organization folder. Open its settings with `read` and the id `settings`, because `search` leaves them out. **Never invent an area or its harm.** If there is no entry, leave the area out.
+3. For each part, find its area. Use Steno's `search` with the query `Area:`, the pillar `architecture`, and limit 50, then `read` the entries and match on the files each one says it covers. If the total is over 50, add a word from the file's path to the query. If two areas fit, use the one with the worse harm. Areas, and what counts as serious, come only from the organization folder. Open its settings with `read` and the id `settings`, because `search` leaves them out. **Never invent an area or its harm.** If there is no entry, leave the area out.
 4. Work out the impact from the plan, the checks, and what depends on the change. Compare the plan with what the diff really does.
 5. Send the facts to the script:
 
