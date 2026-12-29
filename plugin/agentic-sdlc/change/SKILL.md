@@ -48,7 +48,7 @@ If it fails, fix the cause, keep the test that showed it, commit, and have it ch
 
 ## 4. Decide
 
-Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read. If confidence is low, what wasn't tested comes first. Then what changed and why, simple or risky and why, how it was proven, the checker's four lines, what couldn't be tested and how confident that leaves you, how to undo it, and what the person does: nothing, a once-over of the before and after, or a review, with where to look.
+Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read. If confidence is low, what wasn't tested comes first. Then what changed and why, simple or risky and why, how it was proven, any flaw the checker let pass, its four lines, what couldn't be tested and how confident that leaves you, how to undo it, and what the person does: nothing, a once-over of the before and after, or a review, with where to look.
 
 Then tell the person in a few lines, with the link, and call `status` for this change so its record is current. **They merge, never you.** If they send it back, go to step 2. If they say the risk was wrong, note it under "Decision" and propose a fix to the rules or the organization's list. When it's merged or dropped, call `status` with `done` and `decision`. Ask the person at most one short question for it.
 
