@@ -1,0 +1,44 @@
+"""Run with: python3 -m unittest discover plugin/context-layer/tools"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).parent
+
+
+class ServerTest(unittest.TestCase):
+    def test_it_answers_over_stdio_and_survives_mistakes(self):
+        calls = [("initialize", {}), ("tools/list", {}), ("nope", {}),
+                 ("tools/call", {"name": "read", "arguments": {"id": "rules/none"}}),
+                 ("tools/call", {"name": "search", "arguments": {"query": "x"}})]
+        lines = ["not json", '{"jsonrpc":"2.0","method":"notifications/initialized"}'] + [
+            json.dumps({"jsonrpc": "2.0", "id": n, "method": m, "params": p})
+            for n, (m, p) in enumerate(calls)]
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, HERE / "server.py"], input="\n".join(lines),
+                                  env={**os.environ, "STENO_ORG_DIR": folder},
+                                  capture_output=True, text=True, timeout=20)
+        bad, _, tools, unknown, missing, found = map(json.loads, done.stdout.splitlines())
+        self.assertIn("error", bad)
+        self.assertEqual([t["name"] for t in tools["result"]["tools"]],
+                         ["search", "read", "record", "gaps", "confirm"])
+        self.assertEqual(unknown["error"]["code"], -32601)
+        self.assertTrue(missing["result"]["isError"])
+        self.assertFalse(found["result"]["isError"])
+
+    def test_confirming_and_changing_settings_ask_the_person_first(self):
+        def hook(tool, entry):
+            call = {"tool_name": f"mcp__plugin_steno_steno__{tool}", "tool_input": {"id": entry}}
+            return subprocess.run([sys.executable, HERE.parents[1] / "hooks/ask_person.py"],
+                                  input=json.dumps(call), capture_output=True, text=True).stdout
+        self.assertIn('"permissionDecision": "ask"', hook("confirm", "rules/a"))
+        self.assertIn('"permissionDecision": "ask"', hook("record", "settings"))
+        self.assertEqual(hook("record", "rules/a"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
