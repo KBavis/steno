@@ -182,7 +182,7 @@
       "id": "risky-areas", "section": "domain", "kind": "draft", "setting": "risky-areas",
       "ask": "Which of these would hurt most if it broke tonight, and why?",
       "decides": "Which areas get a closer look",
-      "guess": "Offer the main things that happen, from the draft"
+      "guess": "Show each main area from the draft with its worst case, how fast a mistake is noticed, and its fallback. Update and confirm each area entry the person agrees with"
     },
     {
       "id": "outsiders", "section": "domain", "kind": "draft", "setting": "outsiders",
