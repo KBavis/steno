@@ -27,10 +27,9 @@ How to undo it:
 
 ## 3. Context used
 
-Every step adds a row. A guess can make a step more careful, never less.
+Every step adds a line. A guess can make a step more careful, never less.
 
-| Step | Decision | Reason | Source, and when a person last confirmed it | Looked for but not found |
-|---|---|---|---|---|
+<!-- - **<step>:** the decision, and why. Source: <entry>, last confirmed <date, or never>. Not found: <what you looked for>. -->
 
 ## 4. Checks run
 
@@ -62,4 +61,6 @@ _Not filled in yet._
 
 ## Later events
 
-Add a line, never change one: date, event (right or wrong, override, merged, undone, incident), who, why.
+Add a line, never change one.
+
+<!-- - <date>: event (right or wrong, override, merged, undone, incident), who, why. -->
