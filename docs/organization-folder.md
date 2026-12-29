@@ -30,8 +30,8 @@ The four pillars belong to the whole organization, not to one repository. Only s
 ```
 <organization>/
   summary.md            the one page loaded when a session starts
-  settings.md           limits, connections and sign-offs, then each system's hosting, database, checks and releases
-  onboarding.json       each onboarding answer, who gave it, and when
+  settings.md           limits, connections and sign-offs, then what was found for each system, with sources
+  onboarding.json       each answer and finding, who or what it came from, and when
   gaps.md               what's still missing, and who could fill it
   blocked-words.txt     names that must never appear in a Steno commit
   domain/               the business, its words, and how things work today

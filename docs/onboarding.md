@@ -13,17 +13,20 @@ Run `/steno:onboarding`. It asks one question at a time and can be stopped and p
 
 1. **Organization:** what it's called and what it does.
 2. **Limits:** what Claude may read, and what's always off limits. Nothing is connected or read before this.
-3. **Connect** the repositories, tickets, and documents, all read-only. Repositories are cloned into the organization folder.
-4. **Systems.** Agents draft how the repositories group into systems, and a person corrects it. Hosting, database, checks, and releases are then answered per system.
-5. **Look.** Agents draft the four pillars for the whole organization, each fact with its source.
-6. **Ask and confirm.** A person goes through the drafts, riskiest areas first, and answers what the sources didn't. Until then, a draft counts as a guess.
-7. **Test** with real questions whose answers are already known.
+3. **Connect:** the person links the repositories and any other tools, all read-only. Repositories are cloned into the organization folder.
+4. **Look.** Agents read everything and ask nothing. They work out the systems and how they connect, save the settings, and draft the four pillars, each fact with its source.
+5. **Check the picture.** The person sees it once, on one screen, and says what's wrong or missing.
+6. **Check the business and the rules,** including the riskiest areas and what always needs sign-off.
+7. **Check the summary,** the one page that later sessions start with.
+8. **Test** with real questions whose answers are already known.
 
-| Asked once, for the organization | Answered for each system |
+| The person gives | Agents work out, with sources |
 |---|---|
-| What it does, limits, repositories, tickets, documents, business, rules, sign-offs | Where it runs, its database, its checks, how it's released |
+| Name and purpose, limits, links to repositories, other connections | Systems and how they connect, hosting, databases, checks, releases, tickets, documents, how work is grouped into projects, outsiders, risky areas |
 
-A **system** is one or more repositories that run and get released together. A new one can be added later, and only its own questions are asked.
+A **system** is one or more repositories that run and get released together. Nothing is asked system by system, and a new one can be added later.
+
+Until a person has checked it, a finding is marked as not confirmed. What agents can't find becomes a gap, and Steno takes the careful choice, such as only a person merging.
 
 The loop can start before onboarding is complete, as long as the gaps are written down.
 
@@ -40,7 +43,7 @@ The loop can start before onboarding is complete, as long as the gaps are writte
 
 The exact questions are in [`questions.json`](../plugin/context-layer/onboarding/questions.json). Incidents, past decisions, past projects, and targets can wait until a change needs them.
 
-| Pillar | Agents look up | A person is asked | If nothing exists |
+| Pillar | Agents look up | A person corrects or fills in | If nothing exists |
 |---|---|---|---|
 | **Domain** | Product documents, the website, words used in the code | Who are the customers? What must never go wrong? Which words mean something special here? | A one-page draft that a person corrects |
 | **Architecture** | Repositories, database structure, deployment files, cloud settings, alerts | Who outside uses this? What do the core tables mean? What looks odd but is deliberate? | Work it out from the code when needed, and write down only the meanings |
