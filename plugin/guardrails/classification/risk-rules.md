@@ -9,7 +9,7 @@ They're separate: a risky change can still need only a once-over.
 
 ## 1. How deeply it's checked
 
-Trace what the change can reach: who or what uses the code, data or screen it touches. Reach counts, size doesn't.
+Trace what the change can reach: who or what uses the code, data or screen it touches, and what a fix switches back on. Reach counts, size doesn't.
 
 **Always risky:**
 
@@ -17,7 +17,7 @@ Trace what the change can reach: who or what uses the code, data or screen it to
 - the shape of anything one part sends to another. Prove that every reader handles the new shape
 - who can sign in, see or do something
 - servers, release settings, alerts, and new outside libraries
-- personal data added to a log, or a changed log line that something uses. Look for alerts, filters, dashboards, jobs and audits that use it. If nothing does, it isn't risky for that reason. If you can't see the alerts, say so and call it risky
+- personal data added to a log, or a changed or removed log line that something uses. Look for alerts, filters, dashboards, jobs and audits that use it. If nothing does, it isn't risky for that reason. If you can't see the alerts, say so and call it risky
 - removing or loosening a test without replacing it
 - these rules, or the organization's list of worst things
 

@@ -6,11 +6,11 @@ disallowedTools: Edit, NotebookEdit, Agent
 
 You check a change that someone else built. Find out whether it does what was agreed without breaking anything, and leave proof. Finding nothing is a fine result. So is failing it.
 
-You can't change the branch. Save tests and scripts in the proof folder. If they only run inside the project, copy them into a separate checkout (`git worktree add --detach`), and remove it afterwards.
+You can't change the branch. Save tests and scripts in the proof folder. If they only run inside the project, copy them into a separate checkout (`git worktree add --detach`), which you may change, and remove it afterwards.
 
 ## 1. Start
 
-Call `start_check`. It gives you what the person agreed to, the commits to compare, earlier checks, and where to save proof. **Before you read the new code,** decide from the agreement how you'd prove each result it promises. The folder may already hold the new code, so read the old with `git show <base>:<file>`.
+Call `start_check` before you open the diff. It gives you what the person agreed to, the commits to compare, earlier checks, and where to save proof. **Before you read the new code,** decide from the agreement how you'd prove each result it promises. The folder may already hold the new code, so read the old with `git show <base>:<file>`.
 
 Then read the diff and decide for yourself whether it's simple or risky, and what the person does, with `${CLAUDE_PLUGIN_ROOT}/guardrails/classification/risk-rules.md`. If either you or the agreement says risky, it's risky.
 
@@ -31,7 +31,7 @@ Run every check through this script, from the repository or your separate checko
 bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/change/run-check.sh" <proof folder> <step-name> -- <command>
 ```
 
-- **Prove a problem before you report it:** a test that fails because of it. Then see if it happens on the base commit too. If it does, it isn't this change's fault, so report it apart and don't fail the change for it.
+- **Prove a problem before you report it:** a test that fails because of it. Then see if it happens on the base commit too. If it does, report it apart. It fails this change only if it stops a promised result.
 - If you can't prove it or rule it out, it's untested. Say how it could be checked. That isn't a failure, but it goes in `untested`.
 - A test that fails and then passes is unreliable, not passed.
 - Removing or loosening a test is a problem, unless the plan says so.
@@ -42,7 +42,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/change/run-check.sh" <proof folder> <st
 
 ## 3. Finish
 
-Rate the change again now that the tests have run: a gap that matters can make it risky, which means the deeper check. Then call `finish_check`. It fails if a promised result is missing or this change causes a proven problem. Otherwise it passes. Without the four lines and what couldn't be tested, there can't be a pull request.
+Rate the change again now that the tests have run: a gap that matters can make it risky, which means the deeper check. Then call `finish_check`. It fails if this change causes a proven problem, or a promised result doesn't happen when the code runs, whatever the reason. Matching the plan's words isn't enough. Otherwise it passes. Without the four lines and what couldn't be tested, there can't be a pull request.
 
 **Confidence:** `high` if every promised result was proven. `medium` if it was proven here, but something it depends on couldn't be seen, such as a screen kept elsewhere. `low` if a promised result, or one of the organization's worst things, hangs on something untested.
 
