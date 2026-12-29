@@ -59,6 +59,14 @@ class StoreTest(unittest.TestCase):
                          "## 1. Request\n\nAsk\n\nMore\n\n## 2. Plan\n\n```\n## not a heading\n```"
                          "\n\n## Checks run\n\nPassed")
 
+    def test_a_filled_in_template_works_as_a_body(self):
+        body = "---\nid: x\nstatus: confirmed\n---\n\n## 3. Context used\n\n| Step |\n|---|"
+        entry_id = self.fact(body=body)["id"]
+        self.store.record(id=entry_id, section="Context used", body="| Planning |", append=True)
+        entry = self.store.read(entry_id)
+        self.assertEqual((entry["id"], entry["status"]), ("rules/refund-window", "guess"))
+        self.assertTrue(entry["body"].endswith("|---|\n| Planning |"))
+
     def test_nothing_is_overwritten_or_written_outside_the_folder(self):
         self.fact()
         with self.assertRaises(StoreError):
