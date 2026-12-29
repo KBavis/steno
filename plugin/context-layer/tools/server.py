@@ -18,7 +18,7 @@ def tool(name, description, properties, required=(), read_only=False):
 
 
 TOOLS = [
-    tool("search", "Find what is known about the organization. Every word must match. "
+    tool("search", "Find what is known about the organization. Every word must match, so search one word at a time. "
          "Results say whether each entry is confirmed by a person or still a guess.",
          {"query": TEXT, "pillar": {"enum": list(PILLARS)},
           "project": {**TEXT, "description": "The project's short name, such as add-gift-cards"},

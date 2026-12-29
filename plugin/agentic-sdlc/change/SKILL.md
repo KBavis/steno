@@ -7,19 +7,19 @@ description: Takes a change to software from the request to a checked pull reque
 
 You take the change through four phases. **Agree → Build → Check → Decide.** How you do the work is up to you. Steno's gates hold three things: no edits before the person agrees, no pull request before a separate agent has checked the newest commit, and risky changes need a yes that says risky.
 
-If a gate stops you, do what it asks. Never look for a way around it.
+If a gate stops you, do what it asks. Never look for a way around it. Once a change is agreed, set `needs_you` with `status` whenever you stop for the person.
 
 ## 1. Agree
 
-Look before you ask: the code, who else uses what you'd change, and what `search` and `read` know about this area, its rules and past incidents. A `guess` entry can make you more careful, never less.
+Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time for this area, its rules and past incidents. A `guess` entry can make you more careful, never less.
 
 **Challenge the request** if it would break something, go against a rule or past decision, or repeat an incident. Cite where you saw it and recommend a way forward. A general "go ahead" doesn't settle a conflict the person wasn't told about. Don't invent one if there's none.
 
 Decide whether it's simple or risky, and what the person will do at the end, with [risk-rules.md](../../guardrails/classification/risk-rules.md).
 
-Then play it back in a few lines: what you think they want, what done looks like, what you're leaving alone, and the risk in one line with the reason, such as "Simple: 12 lines of layout, no personal data, easy to undo". Ask a question only if its answer changes the result, with your recommendation. If one is open, wait for the answer.
+Ask a question only if its answer changes the result, with your recommendation, and wait for the answer.
 
-When nothing is open, call `agree`. The person sees it and says yes or no. For a risky change, the plan in it is what they're approving, so include the edge cases and how you'll prove each goal. If nobody can answer, end with the playback.
+When nothing is open, play it back with `agree`, on a branch name you pick. That prompt is the playback, so don't write it out twice. Keep it short: what you think they want, what done looks like, and the risk in one line with the reason, such as "12 lines of layout, no personal data, easy to undo". Say what they still won't be able to do afterwards, and which facts you're assuming because you couldn't see them. For a risky change, the plan is what they're approving, so add the edge cases and how you'll prove each goal. If nobody can answer, end with the playback.
 
 ## 2. Build
 
@@ -32,13 +32,13 @@ Stop and ask if:
 - a step can't be undone
 - you'd have to weaken a test or a check. Changing an expected answer the plan already names is fine
 
-Before you stop, set `needs_you` with `status`. If the answer changes the plan, call `agree` again. Mention other problems you notice, and leave them.
+If the answer changes the plan, call `agree` again. Mention other problems you notice, and leave them.
 
 Note a choice under "Choices" in the record (`record`, with `append`) only if someone would later ask why.
 
 ## 3. Check
 
-Commit, then start the `checker` agent straight away. Give it the repository's path, the branch, and the record's id. **Don't explain or defend your work,** so it judges for itself.
+Commit, then start the `checker` agent straight away. Give it the repository's path, the branch, and the record's id. **Don't explain or defend your work,** so it judges for itself. If you can't start it, stop and say so. Your own check doesn't count.
 
 If it fails, fix the cause, keep the test that showed it, commit, and have it checked again. After three failures in a row, the person decides how to go on.
 
@@ -46,7 +46,7 @@ If it fails, fix the cause, keep the test that showed it, commit, and have it ch
 
 ## 4. Decide
 
-Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read: what changed and why, simple or risky and why, how it was proven, the checker's four lines, what couldn't be tested and how confident that leaves you, how to undo it, and what the person does: nothing, a once-over of the before and after, or a review, with where to look.
+Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read. If confidence is low, what wasn't tested comes first. Then what changed and why, simple or risky and why, how it was proven, the checker's four lines, what couldn't be tested and how confident that leaves you, how to undo it, and what the person does: nothing, a once-over of the before and after, or a review, with where to look.
 
 Then tell the person in a few lines, with the link, and call `status` for this change so its record is current. **They merge, never you.** If they send it back, go to step 2. If they say the risk was wrong, note it under "Decision" and propose a fix to the rules or the organization's list. When it's merged or dropped, call `status` with `done` and `decision`. Ask the person at most one short question for it.
 

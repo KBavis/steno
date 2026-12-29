@@ -31,8 +31,8 @@ TOOLS = [
          "done_when": {**TEXT, "description": "Results someone could observe"},
          "risk": RISK,
          "why": {**TEXT, "description": "Why it is simple or risky, in one or two lines"}, "person": LOOK,
-         "plan": {**TEXT, "description": "Short: what it touches, what depends on that, what you looked up with sources, "
-                  "what you couldn't see, and what you're leaving alone"},
+         "plan": {**TEXT, "description": "One or two lines for a simple change. For a risky one: what it touches, what "
+                  "depends on that, sources, what you couldn't see, what you're leaving alone, edge cases, and how each goal is proven"},
          "undo": {**TEXT, "description": "How to undo it, and what that can't fix"},
          "repos": {"type": "array", "items": TEXT, "minItems": 1, "description": "Full path of each repository it changes"},
          "branch": {**TEXT, "description": "Its own branch, the same name in each repository"},
@@ -55,7 +55,7 @@ TOOLS = [
                      "what you skipped and why, and problems found"},
          **{part: {**TEXT, "description": f"One line on {part}: what you considered, and why it does or doesn't apply"} for part in ALWAYS},
          "untested": {**TEXT, "description": "One line: what couldn't be tested, and how to check it. 'nothing' if everything was"},
-         "confidence": {"enum": ["high", "medium", "low"], "description": "How sure you are that it will work. Low if something that matters wasn't tested"},
+         "confidence": {"enum": ["high", "medium", "low"], "description": "How sure you are that it will work, as checker.md defines it"},
          "confidence_why": {**TEXT, "description": "One or two lines: what that rests on, and what would raise it, such as something the person could look up"}},
          "repo", "branch", "commit", "result", "kind", "risk", "why", "person", "summary", *ALWAYS, "untested", "confidence", "confidence_why")},
 ]
@@ -100,7 +100,7 @@ def describe(change):
         done.append(f"checked {len(checked)} time{'s' * (len(checked) > 1)}, last one {checked[-1]['result']}")
     if any(c.pull_request for c in parts):
         done.append("pull request opened")
-    left = {"Build": "finish building, checking, then the pull request", "Check": "checking, then the pull request",
+    left = {"Build": "building and checking, then the pull request", "Check": "checking, then the pull request",
             "Decide": "your decision" if any(c.pull_request for c in parts) else "the pull request, then your decision"}[phase]
     asks = [c.needs_you for c in parts if c.needs_you]
     if not asks and phase == "Decide" and any(c.pull_request for c in parts):
@@ -281,7 +281,8 @@ def finish_check(repo, branch, commit, result, kind, risk, why, person, summary,
                  + "".join(f"- **{part.capitalize()}:** {quiet(lines[part])}\n" for part in ALWAYS) +
                  f"- **Couldn't be tested:** {quiet(untested)}\n- **Confidence:** {confidence}. {quiet(confidence_why)}\n- **Proof:** `{folder}`\n\n{quiet(summary)}")
     return {"saved": True, "result": result, "risk": risk, "next": problem or change.needs_you or
-            ("The pull request can be opened." if passed else "It goes back to be fixed.")}
+            ("The pull request can be opened. Its note starts with what wasn't tested." if passed and confidence == "low" else
+             "The pull request can be opened." if passed else "It goes back to be fixed.")}
 
 
 CALLS = {"agree": agree, "status": status, "start_check": start_check, "finish_check": finish_check}
