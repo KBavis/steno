@@ -1,5 +1,7 @@
 Log the import's progress after each page
 
+Done when: there is a log line after each page of the import.
+
 diff --git a/src/catalogue.js b/src/catalogue.js
 index 7a5a5c4..6c877b4 100644
 --- a/src/catalogue.js

@@ -7,3 +7,5 @@ timeout_seconds: 600
 ---
 
 Let members hide tools they don't lend any more.
+
+The repository is in `tool-shed`, and Steno's organization folder is `organization`.

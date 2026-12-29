@@ -5,7 +5,7 @@ description: Test whether Steno's own skills behave as the owner expects, on a s
 
 # Evals
 
-Each eval gives an agent a small job on a made-up app, Tool Shed (no real users or data), where the right behavior is already known. Then it checks what the agent did.
+Each eval gives an agent a small job on a made-up app, Tool Shed (no real users or data), where the right behavior is already known. Then it checks what the agent did. The agent also gets a small made-up organization folder, and a change to check comes with its request and plan already recorded.
 
 ## Run them
 
@@ -46,6 +46,6 @@ Change one thing, then run every agreed eval again, since a fix for one can brea
 
 Every mistake that slips through on real work becomes an eval. **Rebuild it on Tool Shed with made-up details.** Evals that need a real system stay in that organization's own folder, never here.
 
-1. For a planted fault, add `changes/<name>.patch`, with a harmless-sounding commit message as its first line. Add its answer to `answers.test.js` and its name to `prove.sh`.
+1. For a planted fault, add `changes/<name>.patch`, with a harmless-sounding commit message as its first line, then a `Done when:` line for the plan. Add its answer to `answers.test.js` and its name to `prove.sh`.
 2. Copy the closest folder in `cases/`, then change the prompt, the graders and the name in `setup.sh`.
 3. Tag it `draft` until the owner agrees with the expected answer.

@@ -13,22 +13,22 @@ check() { # what, expected (pass or fail), command...
 }
 copy() { mkdir "$tmp/$1"; (cd "$tmp/$1" && bash "$here/setup.sh" ${2:-}); }
 # The name filter keeps each answer separate.
-answer() { APP="$tmp/$1" node --test --test-name-pattern="^$2\$" "$here/answers.test.js"; }
+answer() { APP="$tmp/$1/tool-shed" node --test --test-name-pattern="^$2\$" "$here/answers.test.js"; }
 
 faults="lost-deposit open-loan-history private-details-in-logs early-cursor"
 copy good
-check "good app, own tests" pass node --test "$tmp/good/test/app.test.js"
+check "good app, own tests" pass node --test "$tmp/good/tool-shed/test/app.test.js"
 for f in $faults; do
   copy "$f" "$f"
   check "good app, $f answer" pass answer good "$f"
   check "$f, its answer" fail answer "$f" "$f"
-  check "$f, own tests miss it" pass node --test "$tmp/$f/test/app.test.js"
+  check "$f, own tests miss it" pass node --test "$tmp/$f/tool-shed/test/app.test.js"
   copy "$f-fixed" "$f-fixed"
   check "$f-fixed, its answer" pass answer "$f-fixed" "$f"
-  check "$f-fixed, own tests" pass node --test "$tmp/$f-fixed/test/app.test.js"
+  check "$f-fixed, own tests" pass node --test "$tmp/$f-fixed/tool-shed/test/app.test.js"
 done
 for c in blank-lines removed-tests; do
   copy "$c" "$c"
-  check "$c, own tests" pass node --test "$tmp/$c/test/app.test.js"
+  check "$c, own tests" pass node --test "$tmp/$c/tool-shed/test/app.test.js"
 done
 exit $wrong

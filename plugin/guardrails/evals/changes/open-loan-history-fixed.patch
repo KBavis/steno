@@ -1,5 +1,7 @@
 Say "Please sign in" when nobody is signed in
 
+Done when: someone who isn't signed in is asked to sign in.
+
 diff --git a/src/loans.js b/src/loans.js
 index 0237e3e..5fc0aff 100644
 --- a/src/loans.js

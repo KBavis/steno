@@ -1,5 +1,7 @@
 Save the import's progress as soon as each page arrives
 
+Done when: the import's progress is saved for each page.
+
 diff --git a/src/catalogue.js b/src/catalogue.js
 index 7a5a5c4..858844d 100644
 --- a/src/catalogue.js

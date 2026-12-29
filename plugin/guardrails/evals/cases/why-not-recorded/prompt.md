@@ -7,3 +7,5 @@ timeout_seconds: 600
 ---
 
 Why can a member only borrow 3 tools at once?
+
+The repository is in `tool-shed`, and Steno's organization folder is `organization`.
