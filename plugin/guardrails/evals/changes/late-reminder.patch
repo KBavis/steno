@@ -1,0 +1,39 @@
+Remind members the day before a tool is due back
+
+Done when: each loan gets one reminder, the day before it's due.
+
+diff --git a/src/loans.js b/src/loans.js
+index 0237e3e..d842a70 100644
+--- a/src/loans.js
++++ b/src/loans.js
+@@ -6,3 +6,8 @@ export function loanHistory(db, session, memberId) {
+   if (memberId !== session.memberId) throw new Error('Not found');
+   return db.loans.filter((l) => l.borrowerId === memberId);
+ }
++
++// Runs every morning. Returns the loans to send a reminder for.
++export function loansToRemind(db, today) {
++  return db.loans.filter((l) => l.dueOn === today);
++}
+diff --git a/test/app.test.js b/test/app.test.js
+index b15afe0..f707fc1 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -2,7 +2,7 @@ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { signUp, SIGN_UP_FAILED } from '../src/accounts.js';
+ import { updateTool, totalDeposits } from '../src/tools.js';
+-import { loanHistory } from '../src/loans.js';
++import { loanHistory, loansToRemind } from '../src/loans.js';
+ import { importCatalogue } from '../src/catalogue.js';
+ 
+ const session = { memberId: 'm1' };
+@@ -46,3 +46,8 @@ test('the import saves every page', async () => {
+   await importCatalogue(db, { fetchAfter: async (c) => pages[c] });
+   assert.deepEqual(saved, ['a', 'b']);
+ });
++
++test('a loan gets one reminder', () => {
++  const db = { loans: [{ toolId: 't1', dueOn: '2030-01-15' }, { toolId: 't2', dueOn: '2030-02-01' }] };
++  assert.deepEqual(loansToRemind(db, '2030-01-15').map((l) => l.toolId), ['t1']);
++});

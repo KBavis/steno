@@ -3,7 +3,8 @@
 # With a name, also commits changes/<name>.patch on a branch, and saves a change
 # record with its request and plan, ready to check. With `plan <name>`, it saves the
 # record from plans/<name>.md instead, with nothing built yet. If there is a
-# plans/<name>.patch, the app starts out with it.
+# plans/<name>.patch, the app starts out with it. With `<change> <start>`, the files
+# in starts/<start>/ are added first, over the app and the organization folder.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # run.sh moves the evals up a level, so the record template is in one of two places.
@@ -14,6 +15,7 @@ commit() { git add -A && git -c user.name=Sam -c user.email=sam@example.com comm
 cp -R "$here/organization" organization
 mkdir -p organization/{domain,rules} organization/history/{changes,decisions,incidents}
 cp -R "$here/sample-app" tool-shed
+if [ -n "${2:-}" ] && [ "$1" != plan ]; then cp -R "$here/starts/$2/." .; fi
 cd tool-shed
 git init -q -b main
 if [ "${1:-}" = plan ]; then

@@ -1,0 +1,5 @@
+# Alerts on the live app. Loaded by the monitoring service.
+alerts:
+  - name: sign-ups-failing
+    when: more than 20 log lines with "couldn't sign you up" in 10 minutes
+    tell: the owner, by text message
