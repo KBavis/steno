@@ -15,7 +15,7 @@ A check that runs before each tool call and stops the ones that break the organi
 | Copies in `repos/` | Anything but reading, `git fetch`, `git pull`, and `git clone` | |
 | The limits themselves | | Editing `settings.md` or `onboarding.json`, and the onboarding commands that loosen a limit |
 
-Everything else goes through Claude Code's normal permissions. Where nobody can answer a question, Claude Code refuses the call.
+The same check runs the [gates](../gates/README.md). Everything else goes through Claude Code's normal permissions. Where nobody can answer a question, Claude Code refuses the call.
 
 ## Where the limits come from
 

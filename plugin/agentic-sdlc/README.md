@@ -1,9 +1,5 @@
 # The loop
 
-The steps a change goes through. Each folder here is a skill.
+One skill, `change`, takes a change through four phases: Agree, Build, Check, Decide. One main agent does the work, and one separate agent, the checker, tests it.
 
-Each one starts the next, so you only make the request:
-
-`planning` → `implementation` → `verification` → `classification` (in `guardrails/`)
-
-A real problem found in verification goes back to `implementation`, and then every check runs again. The change record shows how far a change has got, so a new session can carry on from it.
+A problem the checker finds sends the change back to Build. The change record shows its phase, so a new session can carry on from it. The [gates](../guardrails/gates/README.md) hold the order.
