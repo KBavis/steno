@@ -10,6 +10,6 @@ Blank starting points for what Steno keeps about an organization. Copy the words
 | [decision.md](decision.md) | A choice someone may question later | `pillar: history`, `kind: decision` |
 | [incident.md](incident.md) | Something that went wrong | `pillar: history`, `kind: incident` |
 
-A change's template belongs to the audit trail, in `plugin/guardrails/audit-trail/`. Onboarding writes the settings page, and the `gaps` tool writes the list of gaps.
+A change's template belongs to the gates, in `plugin/guardrails/gates/`. Onboarding writes the settings page, and the `gaps` tool writes the list of gaps.
 
 Leave out a heading that has nothing to say. Never write passwords, keys, or personal data.

@@ -1,0 +1,50 @@
+# Simple or risky, and what the person does
+
+**Partly a draft.** The owner agreed that every change gets these two answers. The exact wording can still change, and it lives only here.
+
+1. **How deeply is it checked?** `simple` or `risky`, by what could go wrong.
+2. **What does the person do?** `nothing`, `once-over` or `review`.
+
+They're separate: a risky change can still need only a once-over.
+
+## 1. How deeply it's checked
+
+Trace what the change can reach: who or what uses the code, data or screen it touches. Reach counts, size doesn't.
+
+**Always risky:**
+
+- the structure of the database, or what gets saved
+- the shape of anything one part sends to another. Prove that every reader handles the new shape
+- who can sign in, see or do something
+- servers, release settings, alerts, and new outside libraries
+- personal data added to a log, or a changed log line that something uses. Look for alerts, filters, dashboards, jobs and audits that use it. If nothing does, it isn't risky for that reason. If you can't see the alerts, say so and call it risky
+- removing or loosening a test without replacing it
+- these rules, or the organization's list of worst things
+
+**For anything else, one yes makes it risky:**
+
+- Could it cause one of the worst things on the organization's list, in its Domain notes?
+- If the old code were put back, would damage remain?
+- Could it go wrong where people rely on it, without anyone noticing soon? Results that quietly get worse count.
+
+A yes names the route: this line, this effect, this person. "It might break something" isn't enough. A no says what you looked at. If the organization has no list yet, treat a change to a rule, a calculation or what someone receives as risky until the person says whether it matters.
+
+A guess can make a change risky. It can't be the reason a change is simple.
+
+**Unclear isn't risky.** If the request is too vague to rate, ask what you need to know, or agree to it as `unclear` and say what is unclear. The finished change settles it. If that can't, it's risky, and you ask one question.
+
+**It's decided twice:** from the request, and again by the checker once the tests have run. If something that matters couldn't be tested, that alone can make it risky. Good tests never make a risky change simple. A small change can still do great damage, and a big one can be harmless.
+
+**Several unrelated changes at once** are rated separately, and the highest counts. Suggest splitting them.
+
+## 2. What the person does
+
+Take the first that fits. A person still merges everything.
+
+| | When | What they get |
+|---|---|---|
+| `review` | Access, the database, or a real route to something on the worst-things list. Anything outsiders rely on, new libraries, personal data in a log, these rules, opening something to the internet, or anything that could keep the system down | The change, the risk in one line, and the proof |
+| `once-over` | Users will notice it. Other server and release settings, routine library updates, removed tests, and log lines that something uses or that you couldn't look up | Before and after, not the code |
+| `nothing` | Everything else | One line |
+
+**Deleting:** when someone asks to delete their own thing, that isn't a loss, and "the database" above means its structure or bulk changes to saved data. So it can be a once-over, but only if tests show that nothing else was removed and the once-over says exactly what goes. Otherwise it's a review.

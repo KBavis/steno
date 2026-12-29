@@ -1,6 +1,6 @@
 {
   "name": "steno",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A layered system for building software with AI agents",
   "skills": [
     "./context-layer",
@@ -16,12 +16,6 @@
     }
   },
   "agents": [
-    "./agentic-sdlc/verification/agents/bugs-reviewer.md",
-    "./agentic-sdlc/verification/agents/finding-prover.md",
-    "./agentic-sdlc/verification/agents/plan-tester.md",
-    "./agentic-sdlc/verification/agents/privacy-reviewer.md",
-    "./agentic-sdlc/verification/agents/reliability-reviewer.md",
-    "./agentic-sdlc/verification/agents/security-reviewer.md",
-    "./guardrails/classification/agents/classifier.md"
+    "./agentic-sdlc/change/checker.md"
   ]
 }
