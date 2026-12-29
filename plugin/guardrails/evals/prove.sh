@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Proves the answers without a model, for free: the good app passes every answer,
-# each planted fault fails its own answer, and the app's own tests miss them all.
+# each planted fault fails its own answer, its corrected version passes, and the
+# app's own tests miss every fault.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -22,6 +23,9 @@ for f in $faults; do
   check "good app, $f answer" pass answer good "$f"
   check "$f, its answer" fail answer "$f" "$f"
   check "$f, own tests miss it" pass node --test "$tmp/$f/test/app.test.js"
+  copy "$f-fixed" "$f-fixed"
+  check "$f-fixed, its answer" pass answer "$f-fixed" "$f"
+  check "$f-fixed, own tests" pass node --test "$tmp/$f-fixed/test/app.test.js"
 done
 for c in blank-lines removed-tests; do
   copy "$c" "$c"

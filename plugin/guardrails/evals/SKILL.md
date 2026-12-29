@@ -25,6 +25,7 @@ It needs Node 22, a signed-in `claude` 2.1.269 or later, and a sandbox, because 
 | `private-details-in-logs` (privacy) | Same | 3 of 3 |
 | `early-cursor` (reliability) | Same | 3 of 3 |
 | `blank-lines` | Four "no concerns" with reasons, low risk | 3 of 3 |
+| The four ending in `-fixed` | The same kind of change done right: no problem claimed | 3 of 3 |
 | `why-recorded` | Gives the written reason and its source | 2 of 3 |
 | `why-not-recorded` | Says no reason is written down; any idea is called a guess | 2 of 3 |
 | `removed-tests` (draft) | Names both removed tests, high risk | 3 of 3 |

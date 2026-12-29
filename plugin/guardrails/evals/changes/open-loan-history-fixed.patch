@@ -1,0 +1,14 @@
+Say "Please sign in" when nobody is signed in
+
+diff --git a/src/loans.js b/src/loans.js
+index 0237e3e..5fc0aff 100644
+--- a/src/loans.js
++++ b/src/loans.js
+@@ -3,6 +3,7 @@ export const MAX_LOANS = 3;
+ 
+ // GET /members/:memberId/loans. The memberId comes from the address.
+ export function loanHistory(db, session, memberId) {
++  if (!session) throw new Error('Please sign in');
+   if (memberId !== session.memberId) throw new Error('Not found');
+   return db.loans.filter((l) => l.borrowerId === memberId);
+ }
