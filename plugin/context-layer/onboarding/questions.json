@@ -25,6 +25,7 @@
       "options": [
         {"value": "anywhere", "label": "Yes, from anywhere", "set": "cloud or own computer"},
         {"value": "own-computer", "label": "Yes, but only from my computer", "set": "own computer only", "then": "Don't use cloud threads. Say plainly that what Claude reads is still sent to its provider."},
+        {"value": "some", "label": "Yes, but only some of it", "set": "only", "needs_text": "Which repos or sources, and whether cloud threads may read them", "then": "Read nothing else, and ask before adding anything. If they didn't mention cloud threads, use only their own computer."},
         {"value": "no", "label": "No", "stop": true}
       ]
     },
@@ -55,7 +56,7 @@
       "id": "connect", "section": "connections", "kind": "many", "setting": "connections",
       "ask": "What else can I read, besides the repos?",
       "decides": "What the agent can work out by itself, instead of asking you",
-      "guess": "Scan the repos first, and suggest what they point to, such as AWS setup code or links to a tracker. GitHub Issues come with the repos, unless tickets are off limits",
+      "guess": "Skim only READMEs, setup code and file names first, for a few minutes, and suggest what they point to, such as AWS setup code or links to a tracker. The real reading comes at the look step. GitHub Issues come with the repos, unless tickets are off limits",
       "exclusive": ["nothing"],
       "unknown": "nothing",
       "options": [
@@ -94,9 +95,9 @@
     },
     {
       "id": "which-rules", "section": "review", "kind": "many", "setting": "rules",
-      "ask": "Which rules apply, and where is each one written?",
+      "ask": "These are the rules I found. What's wrong, and which others apply?",
       "decides": "What every change is checked against",
-      "guess": "Policies, contracts and settings in the sources. Show the sign-off list in 'findings' as already decided, and add to it if the person asks",
+      "guess": "Show every entry under rules/ first. Then offer the choices, and ask where each one picked is written. Show the sign-off list in 'findings' as already decided, and add to it if the person asks",
       "exclusive": ["none"],
       "other": "setting",
       "options": [
@@ -115,7 +116,7 @@
     },
     {
       "id": "test", "section": "finish", "kind": "step",
-      "ask": "Answer about 10 real questions from the sources, such as ones past changes had to answer. Cite every source, check each answer against it, and add each miss to the gaps.",
+      "ask": "Test the entries with about 10 questions that past changes had to answer, as in 'The test step' in SKILL.md. Add each miss to the gaps.",
       "decides": "Whether the context is good enough to start work"
     },
     {
@@ -182,7 +183,7 @@
       "id": "merging-and-releasing",
       "what": "What makes a release go out",
       "look_in": "The deployment pipeline and what starts it. Choose 'person' only if a source shows the approval step", "shown_in": "picture", "per": "system",
-      "unknown": "after-merge",
+      "careful": "treat every merge as a release, so only a person merges",
       "options": [
         {"value": "person", "label": "A person approves it", "set": "a person approves each release"},
         {"value": "after-merge", "label": "It happens on its own after a merge", "set": "merging releases, so only a person merges"}
@@ -200,7 +201,7 @@
       "what": "Patterns for files agents may not open, with '; ' between them, such as exports/*; *.dump",
       "look_in": "The never-touch answer first, then exports, backups and key files in the repos",
       "shown_in": "picture",
-      "unknown": "",
+      "no_gap": true,
       "exact": true
     },
     {
@@ -217,7 +218,7 @@
       "id": "projects",
       "what": "How a ticket or change shows which project it belongs to",
       "look_in": "Parent issues, labels, milestones, tags, boards, branch names", "shown_in": "picture",
-      "unknown": "named in the plan, confirmed by a person"
+      "careful": "named in the plan, confirmed by a person"
     },
     {
       "id": "outsiders",
@@ -234,7 +235,7 @@
       "what": "Anything else that should need a person's sign-off here",
       "look_in": "The risky areas and outsiders", "shown_in": "which-rules",
       "always": ["database or schema changes", "removing or changing anything outsiders or stored data rely on", "infrastructure and deploy settings", "alerts and logging", "new outside libraries"],
-      "unknown": ""
+      "no_gap": true
     }
   ]
 }

@@ -111,7 +111,10 @@ class FlowTest(unittest.TestCase):
         result = self.found(SHOP, [{"id": "merging-and-releasing", "system": "shop", "unknown": "the pipeline"},
                                    {"id": "always-sign-off", "unknown": "everywhere"}])
         self.assertEqual([(g["id"], g["system"]) for g in result["add_gaps"]], [("merging-and-releasing", "shop")])
-        self.assertIn("only a person merges (not found", self.settings())
+        self.assertIn("merging-and-releasing:** unknown; until someone knows, treat every merge as a release", self.settings())
+        self.found(findings=[{"id": "merging-and-releasing", "system": "shop", "unknown": "the trigger",
+                              "text": "no approval step", "source": "pipeline.yml"}])
+        self.assertIn("found so far: no approval step (from pipeline.yml. Not confirmed yet)", self.settings())
         self.say("off-limits", "unknown")
         self.assertIn("until a person has checked them", self.settings())
 
@@ -120,7 +123,7 @@ class FlowTest(unittest.TestCase):
         before = (self.dir / "onboarding.json").read_text()
         good = {"id": "hosting", "system": "shop", "text": "AWS", "source": "infra"}
         for bad in ({"id": "nope"}, {"source": ""}, {"system": "stock"}, {"system": ""}, {"text": ""},
-                    {"unknown": "infra"}, {"id": "tickets"}, {"id": "merging-and-releasing"},
+                    {"unknown": "infra", "source": ""}, {"unknown": "infra", "choice": "person"}, {"id": "tickets"}, {"id": "merging-and-releasing"},
                     {"source": "https://key@example.com/a"}):
             with self.assertRaises(f.FlowError, msg=bad):
                 self.found(SHOP, [good, good | bad])
@@ -128,6 +131,28 @@ class FlowTest(unittest.TestCase):
             with self.assertRaises(f.FlowError, msg=systems):
                 self.found(systems)
         self.assertEqual((self.dir / "onboarding.json").read_text(), before)
+
+    def test_a_draft_is_checked_without_saving_anything(self):
+        path = self.dir / "draft.json"
+        path.write_text(json.dumps({"systems": SHOP, "findings": list(self.everything("shop"))}), encoding="utf-8")
+        self.assertIn("hosting@shop", f.run(["found", str(path), "--draft"])["fits"])
+        self.assertFalse((self.dir / "onboarding.json").exists())
+        self.say("may-read", "no")
+        with self.assertRaises(f.FlowError):
+            f.run(["found", str(path), "--draft"])
+
+    def test_long_links_are_shortened_in_settings_only(self):
+        self.start()
+        link = "https://example.com/acme/shop/blob/" + "a1b2c3d" * 5 + "abcde/infra/stack.ts"
+        self.found(SHOP, [{"id": "docs", "text": "READMEs", "source": link}])
+        self.assertIn("(from shop/infra/stack.ts@a1b2c3d.", self.settings())
+        self.assertIn(link, (self.dir / "onboarding.json").read_text())
+
+    def test_only_some_of_it_may_be_read(self):
+        self.say("about", text="Acme")
+        with self.assertRaises(f.FlowError):
+            self.say("may-read", "some")
+        self.assertEqual(self.say("may-read", "some", text="shop, own computer")["next"]["id"], "off-limits")
 
     def test_a_correction_is_checked_again(self):
         self.walk()
