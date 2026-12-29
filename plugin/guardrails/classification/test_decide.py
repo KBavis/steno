@@ -97,6 +97,9 @@ class Hiding(unittest.TestCase):
         out = self.suggest()
         self.assertEqual(0, out.returncode, out.stderr)
         self.assertNotIn("risk", out.stdout)
+        saved = next(self.record.parent.glob(".*")).read_text()
+        for given_away in ("deep", "database", "rule"):
+            self.assertNotIn(given_away, saved)
         self.assertEqual(TEMPLATE.read_text(), self.record.read_text())
         self.assertIn("deep look", self.reveal().stdout)
         text = self.record.read_text()
