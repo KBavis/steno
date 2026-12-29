@@ -68,6 +68,10 @@ class FlowTest(unittest.TestCase):
         asked = self.walk(self.BASE)
         self.assertEqual(asked, [q["id"] for q in f.ordered(f.load_flow())])
 
+    def test_the_summary_comes_after_everything_it_draws_on(self):
+        asked = self.walk(self.BASE)
+        self.assertEqual(asked[-2:], ["summary", "test"])
+
     def test_side_steps_are_skipped(self):
         asked = self.walk(self.BASE | {
             "code": (["folder"], "/code"), "tickets": (["none"], ""),
