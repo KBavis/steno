@@ -41,10 +41,10 @@ class FlowTest(unittest.TestCase):
     BASE = {
         "may-read": (["anywhere"], ""), "off-limits": (["nothing-else"], ""),
         "personal-data": (["no"], ""), "code": (["github"], ""), "repos": (["pick"], "shop"),
-        "tickets": (["fizzy"], ""), "hosting": (["aws"], ""),
+        "tickets": (["github-issues"], ""), "hosting": (["aws"], ""),
         "infrastructure-code": (["repo"], "shop-infra"), "aws-access": (["later"], ""),
         "database": (["code", "development"], ""), "docs": (["repos"], ""),
-        "grouping": (["tag"], ""), "release": (["person"], ""), "which-rules": (["soc2"], ""),
+        "grouping": (["parent-issue"], ""), "release": (["person"], ""), "which-rules": (["soc2"], ""),
     }
 
     def test_question_file_is_valid(self):
@@ -80,34 +80,34 @@ class FlowTest(unittest.TestCase):
         self.start()
         with self.assertRaises(f.FlowError):
             self.say("tickets", "other")
-        self.assertIn("Trello", self.say("tickets", "other", text="Trello")["add_gaps"][0]["gap"])
+        self.assertIn("a shared spreadsheet", self.say("tickets", "other", text="a shared spreadsheet")["add_gaps"][0]["gap"])
 
     def test_wrong_answers_are_refused(self):
         self.start()
-        for qid, choices in (("tickets", ["jira"]), ("tickets", ["fizzy", "none"]),
+        for qid, choices in (("tickets", ["jira"]), ("tickets", ["github-issues", "none"]),
                              ("database", ["code", "no-database"]), ("code", ["folder"]),
                              ("nope", ["x"]), ("aws-access", ["yes"])):
             with self.assertRaises(f.FlowError, msg=qid):
                 self.say(qid, *choices)
         with self.assertRaises(f.FlowError):
-            f.run(["answer", "tickets", "fizzy"])
+            f.run(["answer", "tickets", "github-issues"])
 
     def test_choices_follow_the_tracker(self):
         self.start()
-        self.say("tickets", "fizzy")
+        self.say("tickets", "github-issues")
         shown = [o["value"] for o in f.run(["show", "grouping"])["options"]]
-        self.assertEqual(shown, ["tag", "board", "not-grouped"])
+        self.assertEqual(shown, ["parent-issue", "label", "not-grouped"])
 
     def test_changing_the_tracker_asks_about_grouping_again(self):
         self.walk(self.BASE)
-        self.assertEqual(self.say("tickets", "github-issues")["next"]["id"], "grouping")
+        self.assertEqual(self.say("tickets", "other", text="a shared spreadsheet")["next"]["id"], "grouping")
 
     def test_redo_clears_one_part_and_keeps_limits(self):
         self.walk(self.BASE)
         f.run(["redo", "limits"])
         self.assertEqual(f.run(["next"])["id"], "may-read")
         self.assertIn("never-touch:** personal data; passwords and keys; production", self.settings())
-        self.assertIn("**tickets:** Fizzy", self.settings())
+        self.assertIn("**tickets:** GitHub Issues", self.settings())
 
     def test_the_rest_of_settings_is_kept(self):
         (self.dir / "settings.md").write_text("# Mine\n\nkeep me\n", encoding="utf-8")

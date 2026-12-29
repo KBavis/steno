@@ -5,7 +5,15 @@ description: Set up Steno for an organization, or redo one part of that setup, s
 
 # Onboarding
 
-Teach Steno about one organization: its limits, tools, business and rules. The questions, their choices and what each answer sets up are in [questions.json](questions.json). That file is the main version, so never ask from memory. `flow.py` picks the next question and saves the answers. Run it with `python3` (or `python` on Windows), from this skill's folder.
+Teach Steno about one organization: its limits, tools, business and rules. The questions, their choices and what each answer sets up are in [questions.json](questions.json). That file is the main version, so never ask from memory. `flow.py` picks the next question and saves the answers.
+
+Run it from any folder, by its full path, with `python3` (or `python` on Windows):
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/context-layer/onboarding/flow.py" next
+```
+
+If that path wasn't filled in, use the `flow.py` next to this file. Below, `flow.py` is short for that whole command.
 
 ## Before you start
 
@@ -14,9 +22,9 @@ Teach Steno about one organization: its limits, tools, business and rules. The q
 
 ## The loop
 
-1. Run `python3 flow.py next`.
+1. Run `flow.py next`.
 2. Ask that one question.
-3. Save the answer: `python3 flow.py answer <id> <choices> --text "<their words>" --by "<their name>"`
+3. Save the answer: `flow.py answer <id> <choices> --text "<their words>" --by "<their name>"`
 4. Do what `do_now` says. Add each item in `add_gaps` with the `gaps` tool. The answer also contains the next question.
 
 Repeat until it says `done`. If it says `stopped`, connect nothing. If the person wasn't sure, offer to draft a short message to whoever can decide.
@@ -63,9 +71,9 @@ When it's done, `next` lists `ask_later`: questions with no answer yet, each wit
 
 ## Redoing one part
 
-1. Run `python3 flow.py status` and show what's set.
-2. To change one answer, run `python3 flow.py show <id>`, ask it, and save the new answer over the old one.
-3. To redo a whole part, run `python3 flow.py redo <section>`, then follow the loop. Sections are `limits`, `connections`, `look`, `team`, `domain`, `rules`, `history` and `test`.
+1. Run `flow.py status` and show what's set.
+2. To change one answer, run `flow.py show <id>`, ask it, and save the new answer over the old one.
+3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. Sections are `limits`, `connections`, `look`, `team`, `domain`, `rules`, `history` and `test`.
 
 If a new answer makes a later one wrong, such as a different issue tracker, that later question is asked again. Close gaps that no longer apply. After changing a connection, look at that source again and update its entries.
 
@@ -78,4 +86,4 @@ If a setting is missing, take the careful reading: don't connect, and only a per
 
 ## Changing the questions
 
-Edit `questions.json`, then run `python3 flow.py check` and `python3 -m unittest discover tests`. To ask about past incidents during setup instead of at the first bug fix, change the `incidents` question's section from `later` to `history`.
+Edit `questions.json`, then run `flow.py check`, and `python3 -m unittest discover tests` from this folder. To ask about past incidents during setup instead of at the first bug fix, change the `incidents` question's section from `later` to `history`.
