@@ -1,0 +1,259 @@
+{
+  "about": "The main version of the onboarding flow. Order here is the order asked. To move a question, change its section. A section with when=later is asked the first time a change needs it.",
+  "sections": [
+    {"id": "limits", "title": "Limits", "when": "start"},
+    {"id": "connections", "title": "Connections", "when": "start"},
+    {"id": "look", "title": "Agents look and draft", "when": "start"},
+    {"id": "team", "title": "How the team works", "when": "start"},
+    {"id": "domain", "title": "The business", "when": "start"},
+    {"id": "rules", "title": "Rules and sign-off", "when": "start"},
+    {"id": "history", "title": "Past incidents", "when": "start"},
+    {"id": "test", "title": "Test", "when": "start"},
+    {"id": "later", "title": "Can wait", "when": "later"}
+  ],
+  "questions": [
+    {
+      "id": "may-read", "section": "limits", "kind": "one", "setting": "runs-in",
+      "ask": "May Claude read this organization's code, tickets and docs?",
+      "decides": "Whether to go ahead, and where agents may run",
+      "unknown": "stop",
+      "options": [
+        {"value": "anywhere", "label": "Yes, from anywhere", "set": "cloud or own computer"},
+        {"value": "own-computer", "label": "Yes, but only from my computer", "set": "own computer only", "then": "Don't use cloud threads. Say plainly that what Claude reads is still sent to its provider."},
+        {"value": "no", "label": "No", "stop": true}
+      ]
+    },
+    {
+      "id": "off-limits", "section": "limits", "kind": "many", "setting": "never-touch",
+      "ask": "Agents never see or touch personal data, passwords and keys, or production. What else is off limits?",
+      "decides": "Which files, tools and commands are blocked",
+      "always": ["personal data", "passwords and keys", "production"],
+      "other": "setting",
+      "options": [
+        {"value": "nothing-else", "label": "Nothing else", "set": null}
+      ]
+    },
+    {
+      "id": "personal-data", "section": "limits", "kind": "one", "setting": "tickets-and-docs",
+      "ask": "Could the tickets or docs hold personal data?",
+      "decides": "Whether they can be connected now",
+      "unknown": "yes",
+      "options": [
+        {"value": "no", "label": "No", "set": "may be connected"},
+        {"value": "yes", "label": "Yes", "set": "don't connect until a person has checked them", "gap": "A person still has to check the tickets and docs for personal data before agents read them"}
+      ]
+    },
+    {
+      "id": "code", "section": "connections", "kind": "one", "setting": "code",
+      "ask": "Where is the code?",
+      "decides": "How agents read the code and its history",
+      "options": [
+        {"value": "github", "label": "GitHub", "set": "GitHub"},
+        {"value": "folder", "label": "A folder on my computer (works for any host)", "set": "local folder", "needs_text": "The folder's path", "gap": "PR history isn't available from a local folder"}
+      ]
+    },
+    {
+      "id": "repos", "section": "connections", "kind": "one", "setting": "repos",
+      "ask": "Which repos should agents see?",
+      "ask_if": {"code": ["github"]},
+      "decides": "What gets cloned",
+      "options": [
+        {"value": "all", "label": "Everything in one GitHub organization or account", "set": "all in", "needs_text": "Its name", "then": "List what you find and let the person untick what doesn't belong before cloning."},
+        {"value": "pick", "label": "Only the ones I pick", "set": "only", "needs_text": "The repos"}
+      ]
+    },
+    {
+      "id": "tickets", "section": "connections", "kind": "one", "setting": "tickets",
+      "ask": "Where are the tickets?",
+      "decides": "Where agents look for related work",
+      "options": [
+        {"value": "github-issues", "label": "GitHub Issues", "set": "GitHub Issues, read-only"},
+        {"value": "fizzy", "label": "Fizzy", "set": "Fizzy, read-only", "then": "Ask for a read-only token."},
+        {"value": "none", "label": "We don't use a tracker", "set": "none", "then": "Steno keeps the list of work for each project itself."}
+      ]
+    },
+    {
+      "id": "hosting", "section": "connections", "kind": "one", "setting": "hosting",
+      "ask": "Where does the system run?",
+      "decides": "How agents see the live setup",
+      "options": [
+        {"value": "aws", "label": "AWS", "set": "AWS"},
+        {"value": "elsewhere", "label": "Somewhere else", "set": "deployment files only", "needs_text": "Where", "gap": "Live settings can't be seen, only the deployment files"}
+      ]
+    },
+    {
+      "id": "infrastructure-code", "section": "connections", "kind": "one", "setting": "infrastructure-code",
+      "ask": "Where is the AWS setup written as code?",
+      "ask_if": {"hosting": ["aws"]},
+      "decides": "The source for infrastructure. Changes to it are high risk",
+      "options": [
+        {"value": "repo", "label": "In one of the repos", "set": "repo", "needs_text": "Which one. Suggest it from a scan"},
+        {"value": "by-hand", "label": "It was set up by hand", "set": "none", "gap": "The AWS setup isn't written down anywhere as code"}
+      ]
+    },
+    {
+      "id": "aws-access", "section": "connections", "kind": "one", "setting": "aws-access",
+      "ask": "Connect to AWS now, read-only?",
+      "ask_if": {"hosting": ["aws"]},
+      "decides": "Whether agents can check live settings and alerts",
+      "options": [
+        {"value": "yes", "label": "Yes", "set": "read-only role", "then": "Give the person a small read-only permission list to ask for. Test that reading a setting works and reading stored data is refused."},
+        {"value": "later", "label": "Later", "set": "none", "gap": "No read-only AWS access yet"}
+      ]
+    },
+    {
+      "id": "database", "section": "connections", "kind": "many", "setting": "database-structure",
+      "ask": "Where can agents see the database structure?",
+      "decides": "Where agents look up tables and columns. Never production",
+      "exclusive": ["no-database"],
+      "options": [
+        {"value": "code", "label": "In the code", "set": "code"},
+        {"value": "document", "label": "In a document", "set": "document", "needs_text": "Where it is", "then": "List where it disagrees with the code."},
+        {"value": "development", "label": "In a development database with fake data", "set": "development copy", "then": "Check that the data is fake and that it has no route to production."},
+        {"value": "only-production", "label": "Only in production", "set": "export made by a person", "then": "Ask a person to export the structure without any records. Never connect.", "gap": "The database structure still has to be exported by a person, without records"},
+        {"value": "no-database", "label": "There's no database", "set": "none"}
+      ]
+    },
+    {
+      "id": "docs", "section": "connections", "kind": "many", "setting": "docs",
+      "ask": "Where are the written docs?",
+      "decides": "What agents read before asking anything else",
+      "exclusive": ["none"],
+      "options": [
+        {"value": "repos", "label": "In the repos", "set": "repos"},
+        {"value": "files", "label": "In files I can share", "set": "shared files", "needs_text": "Where they are"},
+        {"value": "none", "label": "There are none", "set": "none"}
+      ]
+    },
+    {
+      "id": "look", "section": "look", "kind": "step",
+      "ask": "Read every connected source and draft all four pillars. Ask nothing.",
+      "decides": "The best guesses for every question after this"
+    },
+    {
+      "id": "grouping", "section": "team", "kind": "one", "setting": "projects",
+      "ask": "How do you show that a ticket belongs to a project?",
+      "ask_unless": {"tickets": ["none"]},
+      "decides": "How a change is matched to a project",
+      "guess": "The tracker and recent PRs",
+      "unknown": "not-grouped",
+      "options": [
+        {"value": "parent-issue", "label": "A parent issue", "set": "parent issue", "only_if": {"tickets": ["github-issues"]}},
+        {"value": "label", "label": "A label or milestone", "set": "label or milestone", "only_if": {"tickets": ["github-issues"]}},
+        {"value": "tag", "label": "A tag", "set": "tag", "only_if": {"tickets": ["fizzy"]}},
+        {"value": "board", "label": "A board", "set": "board", "only_if": {"tickets": ["fizzy"]}},
+        {"value": "not-grouped", "label": "We don't", "set": "named in the plan, confirmed by a person"}
+      ]
+    },
+    {
+      "id": "checks", "section": "team", "kind": "draft", "setting": "checks",
+      "ask": "These are the checks and steps I found from code to production. Is this right?",
+      "decides": "Which checks run on every change",
+      "guess": "Automated checks, deployment files and recent PRs. Give the commands for each repo"
+    },
+    {
+      "id": "release", "section": "team", "kind": "one", "setting": "merging-and-releasing",
+      "ask": "What makes a release go out?",
+      "decides": "What agents may do on their own",
+      "guess": "The deployment pipeline",
+      "unknown": "after-merge",
+      "options": [
+        {"value": "person", "label": "A person approves it", "set": "a person approves each release"},
+        {"value": "after-merge", "label": "It happens on its own after a merge", "set": "merging releases, so only a person merges"}
+      ]
+    },
+    {
+      "id": "business", "section": "domain", "kind": "draft",
+      "ask": "What's wrong or missing in this draft of the business?",
+      "decides": "The Domain pillar",
+      "guess": "The docs, the public website, the screens and the names used in the code",
+      "outline": [
+        "Who uses it, and what they come to do",
+        "The main things that happen, start to finish. Three to five are enough",
+        "What must never go wrong, and what would happen if it did",
+        "Who else is involved, such as partners or regulators",
+        "Words that mean something special here",
+        "What differs by place or customer",
+        "Anything else that would help: links, files or a few spoken sentences"
+      ]
+    },
+    {
+      "id": "risky-areas", "section": "domain", "kind": "draft", "setting": "risky-areas",
+      "ask": "Which of these would hurt most if it broke tonight, and why?",
+      "decides": "Which areas get a closer look",
+      "guess": "Offer the main things that happen, from the draft"
+    },
+    {
+      "id": "outsiders", "section": "domain", "kind": "draft", "setting": "outsiders",
+      "ask": "Which of these outsiders rely on the system, and is anyone missing?",
+      "decides": "What can't change without sign-off",
+      "guess": "Offer the endpoints and integrations found in the code"
+    },
+    {
+      "id": "which-rules", "section": "rules", "kind": "many", "setting": "rules",
+      "ask": "Which rules apply?",
+      "decides": "What every change is checked against",
+      "guess": "Policies and existing settings",
+      "exclusive": ["none"],
+      "other": "setting",
+      "options": [
+        {"value": "privacy", "label": "Privacy law", "set": "privacy law"},
+        {"value": "soc2", "label": "SOC 2", "set": "SOC 2"},
+        {"value": "regulator", "label": "Rules from a regulator", "set": "regulator", "needs_text": "Which regulator"},
+        {"value": "contracts", "label": "Promises in contracts", "set": "contracts", "needs_text": "Which promises"},
+        {"value": "none", "label": "None I know of", "set": "none known", "gap": "No rules were named. Check with someone responsible for legal or compliance"}
+      ]
+    },
+    {
+      "id": "rule-sources", "section": "rules", "kind": "draft",
+      "ask": "For each rule: where is it written, or who knows it?",
+      "ask_unless": {"which-rules": ["none"]},
+      "decides": "The source of each entry in the Rules pillar. No source means a gap"
+    },
+    {
+      "id": "sign-off", "section": "rules", "kind": "draft", "setting": "always-sign-off",
+      "ask": "This is what will always need a person's sign-off. Anything to add?",
+      "decides": "The high-risk list",
+      "always": ["database or schema changes", "removing or changing anything outsiders or stored data rely on", "infrastructure and deploy settings", "alerts and logging", "new outside libraries"],
+      "guess": "The fixed list, plus the risky areas, outsiders and rules already given"
+    },
+    {
+      "id": "test", "section": "test", "kind": "step",
+      "ask": "Answer about 10 real questions whose answers the person already knows. Cite every source, and add each miss to the gaps.",
+      "decides": "Whether the context is good enough to start work"
+    },
+    {
+      "id": "incidents", "section": "later", "kind": "one", "setting": "incidents",
+      "when": "The first bug fix or incident",
+      "ask": "Were past incidents tracked?",
+      "decides": "Whether to link to a list or start one",
+      "options": [
+        {"value": "written", "label": "Yes, in a tool or document", "set": "linked", "needs_text": "Where"},
+        {"value": "memory", "label": "Only in people's memory", "set": "kept in history/incidents", "then": "Ask for up to three, and record each one."},
+        {"value": "no", "label": "No", "set": "kept in history/incidents", "then": "Record every incident from now on."}
+      ]
+    },
+    {
+      "id": "decisions", "section": "later", "kind": "one", "setting": "decisions",
+      "when": "The first big decision",
+      "ask": "Where do you write down why something was decided?",
+      "decides": "Where decisions are recorded",
+      "options": [
+        {"value": "written", "label": "In a tool or document", "set": "linked", "needs_text": "Where"},
+        {"value": "nowhere", "label": "Nowhere yet", "set": "kept in history/decisions"}
+      ]
+    },
+    {
+      "id": "targets", "section": "later", "kind": "draft", "setting": "targets",
+      "when": "A change could slow something down or take it offline",
+      "ask": "What are the targets for uptime and speed?",
+      "decides": "When a change is blocked"
+    },
+    {
+      "id": "past-projects", "section": "later", "kind": "draft",
+      "when": "A change touches the same area as an old project",
+      "ask": "Which past projects still matter here?",
+      "decides": "Which old projects get written up"
+    }
+  ]
+}
