@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Runs the onboarding questions in questions.json.
+"""Runs the onboarding flow in questions.json.
 
-Picks the next question, checks and saves each answer, and rewrites the
-onboarding part of settings.md. Needs only Python 3.
+Picks the next question, checks and saves answers and findings, and rewrites
+the onboarding part of settings.md. Needs only Python 3.
 
-  flow.py next                      the next question, or done
+  flow.py next                      the next question or step, or done
   flow.py show ID                   one question, with its current answer
-  flow.py answer ID [CHOICE ...] [--text TEXT] [--system ID,ID|all] --by NAME
-  flow.py system ID --name NAME --repos REPO,REPO --by NAME
-                                    add a system, or change its name or repos
-  flow.py drop-system ID            remove a system and its answers
-  flow.py redo ID_OR_SECTION [--system ID,ID]
-                                    clear one part so it's asked again
-  flow.py status                    what's answered, open, and missing
+  flow.py answer ID [CHOICE ...] [--text TEXT] --by NAME
+  flow.py found FILE                save systems and findings from a JSON file
+  flow.py drop-system ID            remove a system and its findings
+  flow.py redo ID_OR_SECTION [--system ID]
+                                    clear one part so it's done again
+  flow.py status                    what's set, open, and missing
   flow.py check                     check questions.json itself
 
 Every question also accepts the choices "other" (with --text) and "unknown".
-A question with per=system needs one answer for each system. They're saved as
-ID@SYSTEM, and one answer can cover several systems at once.
+A finding is something the agent works out from the sources. The person checks
+it at the question in its shown_in. A finding with per=system is kept for each
+system, as ID@SYSTEM.
 """
 import argparse
 import datetime
@@ -29,7 +29,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 START, END = "<!-- steno onboarding: start -->", "<!-- steno onboarding: end -->"
-KINDS = {"one", "many", "draft", "step"}
+KINDS = {"one", "many", "draft", "step", "find"}
 
 
 class FlowError(Exception):
@@ -40,8 +40,8 @@ def load_flow(path=HERE / "questions.json"):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def by_id(flow):
-    return {q["id"]: q for q in flow["questions"]}
+def by_id(items):
+    return {item["id"]: item for item in items}
 
 
 def ordered(flow, when="start"):
@@ -49,84 +49,66 @@ def ordered(flow, when="start"):
             for q in flow["questions"] if q["section"] == s["id"]]
 
 
-def matches(condition, answers):
-    return all(set(answers.get(q, {}).get("choices", [])) & set(values)
-               for q, values in condition.items())
+def key(item, system):
+    return f"{item['id']}@{system}" if system else item["id"]
 
 
-def applies(question, answers):
-    if "ask_if" in question and not matches(question["ask_if"], answers):
-        return False
-    return not ("ask_unless" in question and matches(question["ask_unless"], answers))
+def owners(finding, state):
+    return list(state["systems"]) if finding.get("per") == "system" else [None]
 
 
-def key(question, system):
-    return f"{question['id']}@{system}" if system else question["id"]
+def missing(flow, state):
+    """What the agent still has to find, and for which systems."""
+    left = []
+    for f in flow["findings"]:
+        who = [s for s in owners(f, state) if key(f, s) not in state["findings"]]
+        if who or not state["systems"]:
+            left.append((f, [s for s in who if s]))
+    return left
 
 
-def view(answers, system):
-    """The answers as one system sees them: its own, and the organization's."""
-    if not system:
-        return answers
-    own = {k.rpartition("@")[0]: v for k, v in answers.items() if k.endswith("@" + system)}
-    return {k: v for k, v in answers.items() if "@" not in k} | own
-
-
-def targets(question, answers, systems):
-    """Who the question is for: the systems it fits, or None for the organization."""
-    who = systems if question.get("per") == "system" else [None]
-    return [s for s in who if applies(question, view(answers, s))]
-
-
-def waiting(question, answers, systems):
-    return [s for s in targets(question, answers, systems) if key(question, s) not in answers]
-
-
-def options(question, answers):
-    """The choices that fit. If a tool isn't one we know, only the general ones do."""
-    return [o for o in question.get("options", [])
-            if "only_if" not in o or matches(o["only_if"], answers)]
-
-
-def picked(question, answer):
+def picked(item, choices):
     """The options an answer stands for, with "unknown" read as its safe choice."""
-    values = [question.get("unknown", v) if v == "unknown" else v for v in answer["choices"]]
-    return [o for o in question.get("options", []) if o["value"] in values]
+    values = [item.get("unknown", c) if c == "unknown" else c for c in choices]
+    return [o for o in item.get("options", []) if o["value"] in values]
 
 
 def stopped(flow, answers):
     for q in flow["questions"]:
-        answer = answers.get(q["id"])
-        if not answer:
-            continue
-        if "unknown" in answer["choices"] and q.get("unknown") == "stop":
+        choices = answers.get(q["id"], {}).get("choices", [])
+        if q.get("unknown") == "stop" and {"unknown", "other"} & set(choices):
             return q
-        if q.get("unknown") == "stop" and "other" in answer["choices"]:
-            return q
-        if any(o.get("stop") for o in picked(q, answer)):
+        if any(o.get("stop") for o in picked(q, choices)):
             return q
     return None
 
 
-def next_question(flow, answers, systems):
-    if stopped(flow, answers):
+def next_question(flow, state):
+    if stopped(flow, state["answers"]):
         return None
-    return next((q for q in ordered(flow) if waiting(q, answers, systems)), None)
+    return next((q for q in ordered(flow) if (missing(flow, state) if q["kind"] == "find"
+                                              else q["id"] not in state["answers"])), None)
 
 
-def check_answer(question, choices, text, answers):
-    qid, kind = question["id"], question["kind"]
+def no_login(text, where):
     if re.search(r"https?://[^/\s]+@", text):
-        raise FlowError(f"{qid}: that link has a login in it. Use the plain link")
+        raise FlowError(f"{where}: that link has a login in it. Use the plain link")
+
+
+def check_answer(question, choices, text):
+    qid, kind = question["id"], question["kind"]
+    no_login(text, qid)
     if len(set(choices)) != len(choices):
         raise FlowError(f"{qid}: the same choice was given twice")
+    if kind == "find":
+        raise FlowError(f"{qid}: this one isn't answered. Save what you found with: flow.py found FILE")
     if kind in ("draft", "step"):
         if set(choices) - {"unknown"}:
             raise FlowError(f"{qid}: this one isn't multiple choice. Use --text, or unknown")
         if not choices and not text:
             raise FlowError(f"{qid}: say what was confirmed with --text, or answer unknown")
         return
-    known = {o["value"]: o for o in options(question, answers)}
+    known = by_value(question)
     bad = [c for c in choices if c not in known and c not in ("other", "unknown")]
     if bad:
         raise FlowError(f"{qid}: not a choice: {', '.join(bad)}. Use {', '.join(known)}, other or unknown")
@@ -142,29 +124,48 @@ def check_answer(question, choices, text, answers):
                 raise FlowError(f"{qid}: '{c}' needs --text: {needed}")
 
 
-def outcome(flow, answers, systems):
-    """Work out every setting and gap from the answers alone. Settings are kept per system, with None for the organization."""
-    settings, gaps = {None: {}} | {s: {} for s in systems}, []
+def by_value(item):
+    return {o["value"]: o for o in item.get("options", [])}
+
+
+def outcome(flow, state):
+    """Work out every setting and gap. Settings are kept per system, with None for the organization."""
+    settings, gaps = {None: {}} | {s: {} for s in state["systems"]}, []
     for q in flow["questions"]:
-        who = targets(q, answers, systems)
-        if q.get("always"):  # fixed limits hold even while the question is being redone
-            settings[None][q["setting"]] = "; ".join(q["always"])
-        for system in who:
-            answer = answers.get(key(q, system))
-            if not answer:
-                continue
-            text, choices = answer.get("text", ""), answer["choices"]
-            found = [o["gap"] for o in picked(q, answer) if o.get("gap")]
+        answer = state["answers"].get(q["id"])
+        values = list(q.get("always", []))  # fixed limits hold even before the question is answered
+        if answer:
+            text, choices = answer["text"], answer["choices"]
+            options = picked(q, choices)
+            found = [o["gap"] for o in options if o.get("gap")]
             if "unknown" in choices:
                 found.append(f"Nobody knew: {q['ask']}")
             if "other" in choices and q.get("other") != "setting":
                 found.append(f"Not supported yet: {text}")
-            gaps += [{"id": q["id"], "gap": g} | ({"system": system} if system else {}) for g in found]
-            values = list(q.get("always", [])) + [o["set"] for o in picked(q, answer) if o.get("set")]
-            if text and q["kind"] != "step":
-                values.append(text)
-            if q.get("setting"):
-                settings[system][q["setting"]] = "; ".join(values) or "unknown"
+            gaps += [{"id": q["id"], "gap": g} for g in found]
+            values += [o["set"] for o in options if o.get("set")] + ([text] if text else [])
+        if q.get("setting") and (answer or values):
+            settings[None][q["setting"]] = "; ".join(values) or "unknown"
+    for f in flow["findings"]:
+        for system in owners(f, state):
+            found, values = state["findings"].get(key(f, system)), list(f.get("always", []))
+            if not found:
+                if values:
+                    settings[system][f["id"]] = "; ".join(values)
+                continue
+            if found.get("unknown"):
+                careful = by_value(f).get(f.get("unknown"), {}).get("set", f.get("unknown"))
+                values += [careful] if careful else []
+                note = " (not found, so this is the careful choice)" if careful else ""
+                if careful != "":  # an empty careful choice means there's nothing to add
+                    gaps.append({"id": f["id"], "gap": f"Couldn't find: {f['what']}. Looked in: {found['unknown']}"}
+                                | ({"system": system} if system else {}))
+            else:
+                values += [by_value(f)[found["choice"]]["set"]] if found.get("choice") else []
+                values += [found["text"]] if found.get("text") else []
+                seen = f["shown_in"] in state["answers"]
+                note = f" (from {found['source']}{'' if seen else '. Not confirmed yet'})"
+            settings[system][f["id"]] = ("; ".join(values) or "unknown") + note
     return settings, gaps
 
 
@@ -191,34 +192,43 @@ def write(path, text):
     temp.replace(path)
 
 
-def load_state(folder):
+def load_state(folder, flow):
     path = folder / "onboarding.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    if "answers" not in data:  # the first version kept only answers
-        data = {"answers": data}
-    return data["answers"], data.get("systems", {})
+    if "findings" in data:
+        return data
+    return from_older(flow, data)
 
 
-def adopt_old_answers(flow, answers, systems):
-    """The first version asked everything once. With one system, those answers are that system's."""
-    for q in flow["questions"]:
-        if q.get("per") != "system" or q["id"] not in answers or "system-list" not in answers:
-            continue
-        if len(systems) == 1:
-            answers.setdefault(key(q, next(iter(systems))), answers.pop(q["id"]))
-        elif not waiting(q, answers, systems):
-            del answers[q["id"]]
+def from_older(flow, data):
+    """Older versions asked for more. Keep what still fits, and the rest as hints in 'earlier'."""
+    answers = dict(data.get("answers", data))
+    state = {"systems": data.get("systems", {}), "answers": answers, "findings": {}, "earlier": {}}
+    personal = answers.get("personal-data", {}).get("choices")
+    if "off-limits" in answers and personal != ["no"]:
+        if personal in (["yes"], ["unknown"]):
+            kept = [c for c in answers["off-limits"]["choices"] if c == "other"]
+            answers["off-limits"] = answers["off-limits"] | {"choices": ["check-first", *kept]}
+        else:
+            state["earlier"]["off-limits"] = answers.pop("off-limits")
+    if "code" in answers and "repos" in answers and not answers["code"]["text"]:
+        answers["code"] = answers["code"] | {"text": answers["repos"]["text"]}
+    questions = by_id(flow["questions"])
+    for qid in list(answers):
+        try:
+            check_answer(questions[qid], answers[qid]["choices"], answers[qid]["text"])
+        except (KeyError, FlowError):
+            state["earlier"][qid] = answers.pop(qid)
+    return state
 
 
-def save(folder, flow, answers, systems):
-    adopt_old_answers(flow, answers, systems)
-    drop_stale(flow, answers, systems)
+def save(folder, flow, state):
     path = folder / "settings.md"
     old = path.read_text(encoding="utf-8") if path.exists() else "# Settings\n"
-    settings, _ = outcome(flow, answers, systems)
+    settings, _ = outcome(flow, state)
     lines = [START, "<!-- Written by onboarding. Change an answer there, not here. -->", ""]
     lines += [f"- **{name}:** {one_line(value)}" for name, value in settings[None].items()]
-    for system, info in systems.items():
+    for system, info in state["systems"].items():
         lines += ["", f"## System: {one_line(info['name'])}", "", f"- **repos:** {one_line(', '.join(info['repos']))}"]
         lines += [f"- **{name}:** {one_line(value)}" for name, value in settings[system].items()]
     block = "\n".join(lines + ["", END])
@@ -226,127 +236,128 @@ def save(folder, flow, answers, systems):
         new = old[:old.index(START)] + block + old[old.index(END) + len(END):]
     else:
         new = old.rstrip() + "\n\n" + block + "\n"
-    write(folder / "onboarding.json",
-          json.dumps({"systems": systems, "answers": answers}, indent=2, ensure_ascii=False) + "\n")
+    write(folder / "onboarding.json", json.dumps(state, indent=2, ensure_ascii=False) + "\n")
     write(path, new)
 
 
-def describe(question, answers, systems, flow):
+def reopen(state, qid):
+    """What this question showed has changed, so the person has to check it again."""
+    if qid in state["answers"]:
+        state["earlier"][qid] = state["answers"].pop(qid)
+
+
+def save_found(flow, state, data):
+    """Check everything in the file before changing anything."""
+    today, known = datetime.date.today().isoformat(), by_id(flow["findings"])
+    if not isinstance(data, dict) or set(data) - {"systems", "findings"}:
+        raise FlowError('The file needs {"systems": {...}, "findings": [...]}')
+    systems, new = dict(state["systems"]), {}
+    for name, info in data.get("systems", {}).items():
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name):
+            raise FlowError(f"{name}: give the system a short id, in lower case with dashes, such as online-shop")
+        if not info.get("name") or not info.get("repos") or not isinstance(info["repos"], list):
+            raise FlowError(f"{name}: a system needs a name and a list of repos")
+        no_login(" ".join(info["repos"]), name)
+        systems[name] = {"name": info["name"], "repos": info["repos"], "on": today}
+    if not systems:
+        raise FlowError("Name at least one system")
+    for item in data.get("findings", []):
+        fid, system = item.get("id"), item.get("system")
+        if fid not in known:
+            raise FlowError(f"Nothing to find is called {fid}. Use {', '.join(known)}")
+        f, where = known[fid], f"{fid} for {system}" if system else fid
+        if (f.get("per") == "system") != bool(system) or system and system not in systems:
+            raise FlowError(f"{where}: " + (f"name a system: {', '.join(systems)}" if f.get("per") == "system"
+                                            else "this is for the whole organization, so leave out the system"))
+        entry = {k: str(item[k]).strip() for k in ("text", "choice", "source", "unknown") if item.get(k)}
+        no_login(" ".join(entry.values()), where)
+        if entry.get("unknown"):
+            if len(entry) > 1:
+                raise FlowError(f"{where}: it's either found or unknown, not both")
+        elif not entry.get("source"):
+            raise FlowError(f'{where}: say where this came from with "source", or use "unknown" to say where you looked')
+        elif f.get("options"):
+            if entry.get("choice") not in by_value(f):
+                raise FlowError(f"{where}: needs a choice: {', '.join(by_value(f))}")
+        elif not entry.get("text") or entry.get("choice"):
+            raise FlowError(f'{where}: say what you found with "text"')
+        new[key(f, system)] = entry | {"on": today}
+        reopen(state, f["shown_in"])
+    if data.get("systems"):
+        reopen(state, "picture")
+    state["systems"] = systems
+    state["findings"].update(new)
+    return list(new)
+
+
+def describe(question, flow, state):
+    answers = state["answers"]
     if question is None:
         stop = stopped(flow, answers)
         if stop:
             return {"stopped": stop["id"], "why": "Claude may not read this organization's information yet. Connect nothing."}
         return {"done": True, "ask_later": [{"id": q["id"], "when": q.get("when", ""), "ask": q["ask"]}
                                             for q in ordered(flow, "later") if q["id"] not in answers]}
-    shown = {k: v for k, v in question.items() if k not in ("options", "ask_if", "ask_unless")}
-    if question["kind"] in ("one", "many"):
-        shown["options"] = [{k: v for k, v in o.items() if k != "only_if"}
-                            for o in options(question, answers)]
-    if question.get("per") == "system":
-        shown["for_systems"] = {s: systems[s] for s in waiting(question, answers, systems)}
-        if len(shown["for_systems"]) > 1:
-            shown["how"] = ("Show your guess for every system in one question. Save the ones that share an answer "
-                            "together with --system, or use --system all.")
-        current = {s: answers[key(question, s)] for s in systems if key(question, s) in answers}
-        if current:
-            shown["current_answers"] = current
-        if question["id"] in answers:
-            shown["earlier_answer"] = answers[question["id"]]
-    elif question["id"] in answers:
+    shown = dict(question)
+    if question["kind"] == "find":
+        hidden = ("shown_in", "per", "always", "unknown")
+        shown["systems"] = state["systems"]
+        shown["to_find"] = [{k: v for k, v in f.items() if k not in hidden}
+                            | ({"for_systems": who or "each system you find"} if f.get("per") else {})
+                            for f, who in missing(flow, state)]
+        if state["earlier"]:
+            shown["earlier_answers"] = state["earlier"]
+        return shown
+    if question["id"] in answers:
         shown["current_answer"] = answers[question["id"]]
-    if question["id"] == "system-list":
-        shown["systems"] = systems
+    elif question["id"] in state["earlier"]:
+        shown["earlier_answer"] = state["earlier"][question["id"]]
+    ids = {f["id"] for f in flow["findings"] if f["shown_in"] == question["id"]}
+    if ids:
+        settings, _ = outcome(flow, state)
+        shown["findings"] = {name: value for name, value in settings[None].items() if name in ids}
+        if question["id"] == "picture":
+            shown["systems"] = {s: info | {"findings": settings[s]} for s, info in state["systems"].items()}
     return shown
 
 
 def check_flow(flow):
-    problems, seen = [], set()
-    sections = {s["id"] for s in flow["sections"]}
-    order = {q["id"]: i for i, q in enumerate(ordered(flow) + ordered(flow, "later"))}
-    questions = by_id(flow)
-    if len(questions) != len(flow["questions"]):
-        problems.append("two questions share an id")
-    if questions.keys() & sections - {"look", "summary", "test"}:
-        problems.append("a question and a section share an id")
+    problems, sections = [], {s["id"] for s in flow["sections"]}
+    order = [q["id"] for q in ordered(flow) + ordered(flow, "later")]
+    items = flow["questions"] + flow["findings"]
+    if len(by_id(items)) != len(items):
+        problems.append("two items share an id")
+    names = [q["setting"] for q in flow["questions"] if q.get("setting")] + [f["id"] for f in flow["findings"]]
+    problems += [f"setting {n} is used twice" for n in sorted(set(names)) if names.count(n) > 1]
+    finds = [q["id"] for q in flow["questions"] if q["kind"] == "find"]
+    if len(finds) != 1:
+        problems.append("there must be exactly one step of kind find")
     for q in flow["questions"]:
-        qid = q["id"]
+        qid, values = q["id"], list(by_value(q))
         if q["section"] not in sections:
             problems.append(f"{qid}: unknown section {q['section']}")
         if q["kind"] not in KINDS:
             problems.append(f"{qid}: unknown kind {q['kind']}")
-        if q.get("setting") in seen:
-            problems.append(f"{qid}: setting {q['setting']} is used twice")
-        seen.add(q.get("setting") or qid)
-        values = [o["value"] for o in q.get("options", [])]
         if q["kind"] in ("one", "many") and not values:
             problems.append(f"{qid}: has no options")
         if q.get("unknown") not in (None, "stop", *values):
             problems.append(f"{qid}: unknown points at a missing option")
-        if q.get("per") == "system" and (q.get("always") or q.get("unknown") == "stop"):
-            problems.append(f"{qid}: a fixed limit or a stop must be for the whole organization")
-        conditions = [q.get("ask_if", {}), q.get("ask_unless", {})]
-        conditions += [o.get("only_if", {}) for o in q.get("options", [])]
-        for condition in conditions:
-            for other, wanted in condition.items():
-                if questions.get(other, {}).get("per") and not q.get("per"):
-                    problems.append(f"{qid}: is asked once, but depends on {other}, which is per system")
-                allowed = {o["value"] for o in questions.get(other, {}).get("options", [])}
-                if not set(wanted) <= allowed:
-                    problems.append(f"{qid}: depends on a missing answer to {other}")
-                elif order.get(other, 0) >= order.get(qid, 0):
-                    problems.append(f"{qid}: is asked before {other}, which it depends on")
+        if qid in sections and qid not in finds:
+            problems.append(f"{qid}: a question and a section share an id")
+    for f in flow["findings"]:
+        if f["shown_in"] not in order or finds and order.index(f["shown_in"]) < order.index(finds[0]):
+            problems.append(f"{f['id']}: must be shown at a question after the look step")
+        if f.get("options") and f.get("unknown") not in by_value(f):
+            problems.append(f"{f['id']}: unknown must point at the careful option")
     return problems
-
-
-def choose_systems(question, raw, answers, systems):
-    """Turn --system into the systems an answer is for."""
-    if question.get("per") != "system":
-        if raw:
-            raise FlowError(f"{question['id']} is asked once for the organization. Leave out --system")
-        return [None]
-    if not systems:
-        raise FlowError("Add the systems first, with: flow.py system ID --name NAME --repos REPO,REPO --by NAME")
-    fits, still = targets(question, answers, systems), waiting(question, answers, systems)
-    if raw == "all":
-        if not still:
-            raise FlowError(f"Every system has an answer to {question['id']}. Name the ones to change")
-        return still
-    if not raw and len(systems) == 1:
-        raw = next(iter(systems))
-    names = split(raw)
-    if not names:
-        raise FlowError(f"Say which systems this is for with --system: {', '.join(still or fits)}, or all")
-    for name in names:
-        if name not in systems:
-            raise FlowError(f"No system called {name}. There is {', '.join(systems)}")
-        if name not in fits:
-            raise FlowError(f"{question['id']} doesn't apply to {name}, given the earlier answers")
-    return names
-
-
-def split(raw):
-    return list(dict.fromkeys(part.strip() for part in raw.split(",") if part.strip()))
-
-
-def add_system(name, args, systems):
-    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name or "") or name == "all":
-        raise FlowError("Give the system a short id, in lower case with dashes, such as online-shop")
-    old = systems.get(name, {})
-    title, repos = args.name.strip() or old.get("name"), split(args.repos) or old.get("repos")
-    if not title or not repos:
-        raise FlowError("A system needs --name and --repos")
-    if any(re.search(r"https?://[^/\s]+@", r) for r in repos):
-        raise FlowError("A repo link has a login in it. Use the plain link")
-    systems[name] = {"name": title, "repos": repos, "by": args.by.strip(),
-                     "on": datetime.date.today().isoformat()}
 
 
 def run(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "show", "answer", "system", "drop-system", "redo", "status", "check"])
+    parser.add_argument("command", choices=["next", "show", "answer", "found", "drop-system", "redo", "status", "check"])
     parser.add_argument("id", nargs="?")
     parser.add_argument("choices", nargs="*")
-    for option in ("--text", "--by", "--system", "--name", "--repos"):
+    for option in ("--text", "--by", "--system"):
         parser.add_argument(option, default="")
     args = parser.parse_args(argv)
     flow = load_flow()
@@ -354,85 +365,74 @@ def run(argv):
         problems = check_flow(flow)
         if problems:
             raise FlowError("\n".join(problems))
-        return {"ok": True, "questions": len(flow["questions"])}
+        return {"ok": True, "questions": len(flow["questions"]), "findings": len(flow["findings"])}
 
     folder = org_dir()
-    (answers, systems), questions = load_state(folder), by_id(flow)
+    state, questions = load_state(folder, flow), by_id(flow["questions"])
+    answers, stop = state["answers"], stopped(flow, state["answers"])
 
-    def up_next():
-        return describe(next_question(flow, answers, systems), answers, systems, flow)
+    def finish(**result):
+        save(folder, flow, state)
+        return result | {"next": describe(next_question(flow, state), flow, state)}
 
+    if args.command == "next":
+        return describe(next_question(flow, state), flow, state)
+    if args.command == "status":
+        settings, gaps = outcome(flow, state)
+        return {"settings": settings.pop(None), "systems": {
+                    s: info | {"settings": settings[s]} for s, info in state["systems"].items()},
+                "gaps": gaps, "still_to_find": [f["id"] for f, _ in missing(flow, state)],
+                "still_to_ask": [q["id"] for q in ordered(flow) if q["kind"] != "find" and q["id"] not in answers],
+                "next": describe(next_question(flow, state), flow, state)}
     if args.command in ("show", "answer") and args.id not in questions:
         raise FlowError(f"No question called {args.id}")
-    if args.command in ("answer", "system") and not args.by.strip():
-        raise FlowError("Say who answered with --by")
     if args.command == "show":
-        return describe(questions[args.id], answers, systems, flow)
+        return describe(questions[args.id], flow, state)
     if args.command == "answer":
         question = questions[args.id]
-        stop = stopped(flow, answers)
         if stop and stop["id"] != args.id:
             raise FlowError(f"Setup is stopped at {stop['id']}. Answer that first")
-        who = choose_systems(question, args.system.strip(), answers, systems)
-        if who == [None] and not applies(question, answers):
-            raise FlowError(f"{args.id} doesn't apply, given the earlier answers")
-        if args.id == "system-list" and not systems:
-            raise FlowError("Add each system first, with: flow.py system ID --name NAME --repos REPO,REPO --by NAME")
-        saved = {"choices": args.choices, "text": args.text.strip(),
-                 "by": args.by.strip(), "on": datetime.date.today().isoformat()}
-        for system in who:
-            check_answer(question, args.choices, saved["text"], view(answers, system))
-        answers.update({key(question, system): dict(saved) for system in who})
-        save(folder, flow, answers, systems)
-        gaps = [g for g in outcome(flow, answers, systems)[1]
-                if g["id"] == args.id and g.get("system") in who]
-        then = [o["then"] for o in picked(question, saved) if o.get("then")]
-        return {"saved": [key(question, system) for system in who], "do_now": then, "add_gaps": gaps, "next": up_next()}
-    if args.command == "system":
-        if stopped(flow, answers):
-            raise FlowError("Setup is stopped. Answer the limits first")
-        add_system(args.id, args, systems)
-        save(folder, flow, answers, systems)
-        return {"systems": systems, "next": up_next()}
+        if not args.by.strip():
+            raise FlowError("Say who answered with --by")
+        if args.id in {f["shown_in"] for f in flow["findings"]} and missing(flow, state):
+            raise FlowError(f"{args.id}: finish the look step first, so the person has something to check")
+        check_answer(question, args.choices, args.text.strip())
+        answers[args.id] = {"choices": args.choices, "text": args.text.strip(),
+                            "by": args.by.strip(), "on": datetime.date.today().isoformat()}
+        state["earlier"].pop(args.id, None)
+        return finish(saved=args.id, do_now=[o["then"] for o in picked(question, args.choices) if o.get("then")],
+                      add_gaps=[g for g in outcome(flow, state)[1] if g["id"] == args.id])
+    if args.command == "found":
+        unanswered = [q["id"] for q in ordered(flow)[:[q["kind"] for q in ordered(flow)].index("find")]
+                      if q["id"] not in answers]
+        if stop or unanswered:
+            raise FlowError(f"Answer {stop['id'] if stop else unanswered[0]} first. Nothing may be read before that")
+        if not args.id or not Path(args.id).is_file():
+            raise FlowError("Give the path of a JSON file with what you found")
+        saved = save_found(flow, state, json.loads(Path(args.id).read_text(encoding="utf-8-sig")))
+        return finish(saved=saved, add_gaps=[g for g in outcome(flow, state)[1]
+                                             if key(g, g.get("system")) in saved])
     if args.command == "drop-system":
-        if args.id not in systems:
+        if args.id not in state["systems"]:
             raise FlowError(f"No system called {args.id}")
-        gone = {args.id: systems.pop(args.id)}
-        gone |= {k: answers.pop(k) for k in list(answers) if k.endswith("@" + args.id)}
-        if not systems:
-            answers.pop("system-list", None)
-        save(folder, flow, answers, systems)
-        return {"removed": gone, "next": up_next()}
-    if args.command == "redo":
-        found = [q for q in flow["questions"] if args.id in (q["id"], q["section"])]
-        only = split(args.system)
-        if set(only) - set(systems):
-            raise FlowError(f"There is no such system. There is {', '.join(systems)}")
-        if only:
-            found = [q for q in found if q.get("per") == "system"]
-        if not found:
-            raise FlowError(f"No question or section called {args.id}" + (" that's asked per system" if only else ""))
-        keys = [key(q, s) for q in found for s in ((only or systems) if q.get("per") == "system" else [None])]
-        old = {k: answers.pop(k) for k in keys if k in answers}
-        save(folder, flow, answers, systems)
-        return {"cleared": old, "ask_again": [q["id"] for q in found]}
-    if args.command == "status":
-        settings, gaps = outcome(flow, answers, systems)
-        return {"answered": list(answers), "settings": settings.pop(None), "systems": {
-                    s: {"name": systems[s]["name"], "repos": systems[s]["repos"], "settings": settings[s]} for s in systems},
-                "gaps": gaps, "next": up_next(),
-                "still_to_ask": [key(q, s) for q in ordered(flow) for s in waiting(q, answers, systems)]}
-    return up_next()
-
-
-def drop_stale(flow, answers, systems):
-    """Forget answers that an earlier change made wrong, so they're asked again."""
-    for q in ordered(flow) + ordered(flow, "later"):
-        for system in (systems if q.get("per") == "system" else [None]):
-            answer, seen = answers.get(key(q, system)), view(answers, system)
-            fits = {o["value"] for o in options(q, seen)} | {"other", "unknown"}
-            if answer and (not applies(q, seen) or set(answer["choices"]) - fits):
-                del answers[key(q, system)]
+        gone = {args.id: state["systems"].pop(args.id)}
+        gone |= {k: state["findings"].pop(k) for k in list(state["findings"]) if k.endswith("@" + args.id)}
+        return finish(removed=gone)
+    # redo
+    if args.system and args.system not in state["systems"]:
+        raise FlowError(f"No system called {args.system}")
+    finding_ids = by_id(flow["findings"])
+    chosen = [q["id"] for q in flow["questions"] if args.id in (q["id"], q["section"])]
+    again = list(finding_ids) if "look" in chosen else [args.id] if args.id in finding_ids else []
+    if not chosen and not again or args.system and not again:
+        raise FlowError(f"Nothing called {args.id} to redo" + (" for one system" if args.system else ""))
+    old = {} if args.system else {q: answers.pop(q) for q in chosen if q in answers}
+    for k in list(state["findings"]):
+        fid, _, system = k.partition("@")
+        if fid in again and args.system in ("", system):
+            old[k] = state["findings"].pop(k)
+            reopen(state, finding_ids[fid]["shown_in"])
+    return finish(cleared=old)
 
 
 if __name__ == "__main__":

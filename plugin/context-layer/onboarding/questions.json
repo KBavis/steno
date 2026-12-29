@@ -1,17 +1,13 @@
 {
-  "about": "The main version of the onboarding flow. Order here is the order asked. To move a question, change its section. A section with when=later is asked the first time a change needs it. A question with per=system gets an answer for each system. The rest are asked once for the organization.",
+  "about": "The main version of the onboarding flow. 'questions' are asked, in this order. 'findings' are never asked: the agent works them out at the look step, and the person checks them all at the question named in shown_in. To move a question, change its section. A section with when=later is asked the first time a change needs it.",
   "sections": [
     {"id": "organization", "title": "The organization", "when": "start"},
     {"id": "limits", "title": "Limits", "when": "start"},
     {"id": "connections", "title": "Connections", "when": "start"},
-    {"id": "systems", "title": "The systems", "when": "start"},
-    {"id": "look", "title": "Agents look and draft", "when": "start"},
-    {"id": "team", "title": "How the team works", "when": "start"},
-    {"id": "domain", "title": "The business", "when": "start"},
-    {"id": "rules", "title": "Rules and sign-off", "when": "start"},
+    {"id": "look", "title": "The agent looks and connects the dots", "when": "start"},
+    {"id": "review", "title": "The person checks", "when": "start"},
     {"id": "history", "title": "Past incidents", "when": "start"},
-    {"id": "summary", "title": "The one-page summary", "when": "start"},
-    {"id": "test", "title": "Test", "when": "start"},
+    {"id": "finish", "title": "Summary and test", "when": "start"},
     {"id": "later", "title": "Can wait", "when": "later"}
   ],
   "questions": [
@@ -39,151 +35,52 @@
       "always": ["personal data", "passwords and keys", "production"],
       "other": "setting",
       "options": [
-        {"value": "nothing-else", "label": "Nothing else", "set": null}
-      ]
-    },
-    {
-      "id": "personal-data", "section": "limits", "kind": "one", "setting": "tickets-and-docs",
-      "ask": "Could the tickets or docs hold personal data?",
-      "decides": "Whether they can be connected now",
-      "unknown": "yes",
-      "options": [
-        {"value": "no", "label": "No", "set": "may be connected"},
-        {"value": "yes", "label": "Yes", "set": "don't connect until a person has checked them", "gap": "A person still has to check the tickets and docs for personal data before agents read them"}
-      ]
+        {"value": "nothing-else", "label": "Nothing else", "set": null},
+        {"value": "check-first", "label": "Tickets and docs, until someone has checked them for personal data", "set": "tickets and docs, until a person has checked them for personal data", "gap": "A person still has to check the tickets and docs for personal data before agents read them"}
+      ],
+      "unknown": "check-first",
+      "exclusive": ["nothing-else"]
     },
     {
       "id": "code", "section": "connections", "kind": "one", "setting": "code",
-      "ask": "Where is the code hosted?",
-      "decides": "Where agents clone the repos from, and what they link to",
+      "ask": "Where are the organization's repos?",
+      "decides": "What agents clone, read and link to",
       "options": [
-        {"value": "github", "label": "GitHub", "set": "GitHub"},
-        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
+        {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "then": "Get the repos, as in 'Getting the repos'."},
+        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "needs_text": "A link to the whole project, or to each repo", "then": "Get the repos, as in 'Getting the repos'.", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
         {"value": "folder", "label": "Only on my computer", "set": "local folder", "needs_text": "The folder's path", "gap": "The code isn't linked to a host, so there are no pull requests to read"}
       ]
     },
     {
-      "id": "repos", "section": "connections", "kind": "one", "setting": "repos",
-      "ask": "Which of the organization's repos should agents see?",
-      "ask_if": {"code": ["github", "bitbucket"]},
-      "decides": "Which repos get cloned",
+      "id": "connect", "section": "connections", "kind": "many", "setting": "connections",
+      "ask": "What else can I read, besides the repos?",
+      "decides": "What the agent can work out by itself, instead of asking you",
+      "guess": "Scan the repos first, and suggest what they point to, such as AWS setup code or links to a tracker. GitHub Issues come with the repos, unless tickets are off limits",
+      "exclusive": ["nothing"],
+      "unknown": "nothing",
       "options": [
-        {"value": "all", "label": "Everything in one account, organization or project", "set": "all in", "needs_text": "Its link", "then": "List the repos you find and let the person untick what doesn't belong. Then clone them, as in 'Getting the repos'."},
-        {"value": "pick", "label": "Only the ones I pick", "set": "only", "needs_text": "A link to each repo", "then": "Clone them, as in 'Getting the repos'."}
+        {"value": "aws", "label": "AWS, read-only", "set": "AWS, read-only", "then": "Give the person a small read-only permission list to ask for. Test that reading a setting works and reading stored data is refused."},
+        {"value": "fizzy", "label": "Fizzy, read-only", "set": "Fizzy, read-only", "then": "Ask the person to sign in with a read-only token themselves, outside this chat."},
+        {"value": "files", "label": "Documents", "set": "documents", "needs_text": "Where they are"},
+        {"value": "development-database", "label": "A development database with fake data", "set": "development database", "then": "Check that the data is fake and that it has no route to production."},
+        {"value": "nothing", "label": "Nothing else for now", "set": "none"}
       ]
     },
     {
-      "id": "tickets", "section": "connections", "kind": "one", "setting": "tickets",
-      "ask": "Where are the tickets?",
-      "decides": "Where agents look for related work",
-      "options": [
-        {"value": "github-issues", "label": "GitHub Issues", "set": "GitHub Issues, read-only"},
-        {"value": "fizzy", "label": "Fizzy", "set": "Fizzy, read-only", "then": "Ask for a read-only token."},
-        {"value": "none", "label": "We don't use a tracker", "set": "none", "then": "Steno keeps the list of work for each project itself."}
-      ]
+      "id": "look", "section": "look", "kind": "find",
+      "ask": "Read everything that's linked. Work out the systems and every item in to_find, draft the four pillars, and save it all with flow.py found. Ask nothing.",
+      "decides": "Everything the person checks next"
     },
     {
-      "id": "docs", "section": "connections", "kind": "many", "setting": "docs",
-      "ask": "Where are the written docs?",
-      "decides": "What agents read before asking anything else",
-      "exclusive": ["none"],
-      "options": [
-        {"value": "repos", "label": "In the repos", "set": "repos"},
-        {"value": "files", "label": "In files I can share", "set": "shared files", "needs_text": "Where they are"},
-        {"value": "none", "label": "There are none", "set": "none"}
-      ]
+      "id": "picture", "section": "review", "kind": "draft",
+      "ask": "This is how I think it all fits together. What's wrong or missing?",
+      "decides": "What agents rely on for each system",
+      "guess": "One picture or table of everything in 'findings', as in 'Show it once' in SKILL.md"
     },
     {
-      "id": "system-list", "section": "systems", "kind": "draft",
-      "ask": "This is how I think the repos group into systems. What's wrong or missing?",
-      "decides": "Which questions are asked per system, and which repos each answer covers",
-      "guess": "A system is one or more repos that run and get released together for one purpose. Read each repo's README, deployment files and links to other repos. List a shared library under every system that uses it. Name any repo that fits nowhere. One system is a fine answer"
-    },
-    {
-      "id": "hosting", "section": "systems", "per": "system", "kind": "one", "setting": "hosting",
-      "ask": "Where does it run?",
-      "decides": "How agents see the live setup",
-      "guess": "The deployment files",
-      "options": [
-        {"value": "aws", "label": "AWS", "set": "AWS"},
-        {"value": "elsewhere", "label": "Somewhere else", "set": "deployment files only", "needs_text": "Where", "gap": "Live settings can't be seen, only the deployment files"}
-      ]
-    },
-    {
-      "id": "infrastructure-code", "section": "systems", "per": "system", "kind": "one", "setting": "infrastructure-code",
-      "ask": "Where is the AWS setup written as code?",
-      "ask_if": {"hosting": ["aws"]},
-      "decides": "The source for infrastructure. Changes to it are high risk",
-      "options": [
-        {"value": "repo", "label": "In one of the repos", "set": "repo", "needs_text": "Which one. Suggest it from a scan"},
-        {"value": "by-hand", "label": "It was set up by hand", "set": "none", "gap": "The AWS setup isn't written down anywhere as code"}
-      ]
-    },
-    {
-      "id": "aws-access", "section": "systems", "per": "system", "kind": "one", "setting": "aws-access",
-      "ask": "Connect to AWS now, read-only?",
-      "ask_if": {"hosting": ["aws"]},
-      "decides": "Whether agents can check live settings and alerts",
-      "options": [
-        {"value": "yes", "label": "Yes", "set": "read-only role", "then": "Give the person a small read-only permission list to ask for. Test that reading a setting works and reading stored data is refused."},
-        {"value": "later", "label": "Later", "set": "none", "gap": "No read-only AWS access yet"}
-      ]
-    },
-    {
-      "id": "database", "section": "systems", "per": "system", "kind": "many", "setting": "database-structure",
-      "ask": "Where can agents see the database structure?",
-      "decides": "Where agents look up tables and columns. Never production",
-      "guess": "Migrations, or the classes that match tables",
-      "exclusive": ["no-database"],
-      "options": [
-        {"value": "code", "label": "In the code", "set": "code"},
-        {"value": "document", "label": "In a document", "set": "document", "needs_text": "Where it is", "then": "List where it disagrees with the code."},
-        {"value": "development", "label": "In a development database with fake data", "set": "development copy", "then": "Check that the data is fake and that it has no route to production."},
-        {"value": "only-production", "label": "Only in production", "set": "export made by a person", "then": "Ask a person to export the structure without any records. Never connect.", "gap": "The database structure still has to be exported by a person, without records"},
-        {"value": "no-database", "label": "There's no database", "set": "none"}
-      ]
-    },
-    {
-      "id": "look", "section": "look", "kind": "step",
-      "ask": "Read every connected source and draft all four pillars for the whole organization. Ask nothing.",
-      "decides": "The best guesses for every question after this"
-    },
-    {
-      "id": "grouping", "section": "team", "kind": "one", "setting": "projects",
-      "ask": "How do you show that a ticket belongs to a project?",
-      "ask_unless": {"tickets": ["none"]},
-      "decides": "How a change is matched to a project",
-      "guess": "The tracker and recent PRs",
-      "unknown": "not-grouped",
-      "options": [
-        {"value": "parent-issue", "label": "A parent issue", "set": "parent issue", "only_if": {"tickets": ["github-issues"]}},
-        {"value": "label", "label": "A label or milestone", "set": "label or milestone", "only_if": {"tickets": ["github-issues"]}},
-        {"value": "tag", "label": "A tag", "set": "tag", "only_if": {"tickets": ["fizzy"]}},
-        {"value": "board", "label": "A board", "set": "board", "only_if": {"tickets": ["fizzy"]}},
-        {"value": "not-grouped", "label": "We don't", "set": "named in the plan, confirmed by a person"}
-      ]
-    },
-    {
-      "id": "checks", "section": "team", "per": "system", "kind": "draft", "setting": "checks",
-      "ask": "These are the checks and steps I found from code to production. Is this right?",
-      "decides": "Which checks run on every change",
-      "guess": "Automated checks, deployment files and recent PRs. Give the commands for each repo"
-    },
-    {
-      "id": "release", "section": "team", "per": "system", "kind": "one", "setting": "merging-and-releasing",
-      "ask": "What makes a release go out?",
-      "decides": "What agents may do on their own",
-      "guess": "The deployment pipeline",
-      "unknown": "after-merge",
-      "options": [
-        {"value": "person", "label": "A person approves it", "set": "a person approves each release"},
-        {"value": "after-merge", "label": "It happens on its own after a merge", "set": "merging releases, so only a person merges"}
-      ]
-    },
-    {
-      "id": "business", "section": "domain", "kind": "draft",
-      "ask": "What's wrong or missing in this draft of the business?",
-      "decides": "The Domain pillar",
+      "id": "business", "section": "review", "kind": "draft",
+      "ask": "This is how I understand the business, and what would hurt most if it broke. What's wrong or missing?",
+      "decides": "The Domain pillar, and which areas get a closer look",
       "guess": "The docs, the public website, the screens and the names used in the code",
       "outline": [
         "Who uses it, and what they come to do",
@@ -196,22 +93,10 @@
       ]
     },
     {
-      "id": "risky-areas", "section": "domain", "kind": "draft", "setting": "risky-areas",
-      "ask": "Which of these would hurt most if it broke tonight, and why?",
-      "decides": "Which areas get a closer look",
-      "guess": "Show each main area from the draft, with its system, its worst case, how fast a mistake is noticed, and its fallback. Update and confirm each area entry the person agrees with"
-    },
-    {
-      "id": "outsiders", "section": "domain", "kind": "draft", "setting": "outsiders",
-      "ask": "Which of these outsiders rely on the organization's systems, and is anyone missing?",
-      "decides": "What can't change without sign-off",
-      "guess": "Offer the endpoints and integrations found in the code"
-    },
-    {
-      "id": "which-rules", "section": "rules", "kind": "many", "setting": "rules",
-      "ask": "Which rules apply?",
+      "id": "which-rules", "section": "review", "kind": "many", "setting": "rules",
+      "ask": "Which rules apply, and where is each one written?",
       "decides": "What every change is checked against",
-      "guess": "Policies and existing settings",
+      "guess": "Policies, contracts and settings in the sources. Show the sign-off list in 'findings' as already decided, and add to it if the person asks",
       "exclusive": ["none"],
       "other": "setting",
       "options": [
@@ -223,27 +108,14 @@
       ]
     },
     {
-      "id": "rule-sources", "section": "rules", "kind": "draft",
-      "ask": "For each rule: where is it written, or who knows it?",
-      "ask_unless": {"which-rules": ["none"]},
-      "decides": "The source of each entry in the Rules pillar. No source means a gap"
-    },
-    {
-      "id": "sign-off", "section": "rules", "kind": "draft", "setting": "always-sign-off",
-      "ask": "This is what will always need a person's sign-off. Anything to add?",
-      "decides": "The high-risk list",
-      "always": ["database or schema changes", "removing or changing anything outsiders or stored data rely on", "infrastructure and deploy settings", "alerts and logging", "new outside libraries"],
-      "guess": "The fixed list, plus the risky areas, outsiders and rules already given"
-    },
-    {
-      "id": "summary", "section": "summary", "kind": "draft",
+      "id": "summary", "section": "finish", "kind": "draft",
       "ask": "Every later session reads this page first. What's wrong or missing?",
       "decides": "What agents always know before they look anything up",
       "guess": "The one-page summary, drafted as in 'The summary page' in SKILL.md"
     },
     {
-      "id": "test", "section": "test", "kind": "step",
-      "ask": "Answer about 10 real questions whose answers the person already knows. Cite every source, and add each miss to the gaps.",
+      "id": "test", "section": "finish", "kind": "step",
+      "ask": "Answer about 10 real questions from the sources, such as ones past changes had to answer. Cite every source, check each answer against it, and add each miss to the gaps.",
       "decides": "Whether the context is good enough to start work"
     },
     {
@@ -278,6 +150,76 @@
       "when": "A change touches the same area as an old project",
       "ask": "Which past projects still matter here?",
       "decides": "Which old projects get written up"
+    }
+  ],
+  "findings": [
+    {
+      "id": "hosting",
+      "what": "Where it runs, and its main parts",
+      "look_in": "Setup code, deployment files, and the live account if it's connected. If it runs on AWS and that isn't connected, add a gap", "shown_in": "picture", "per": "system"
+    },
+    {
+      "id": "connects-to",
+      "what": "Which other systems and outside services it calls, and how",
+      "look_in": "Calls, queues, shared tables, shared libraries, links between repos, settings names", "shown_in": "picture", "per": "system"
+    },
+    {
+      "id": "infrastructure-code",
+      "what": "Where its infrastructure is written as code",
+      "look_in": "The repos. If it was set up by hand, say so", "shown_in": "picture", "per": "system"
+    },
+    {
+      "id": "database-structure",
+      "what": "Where agents can see its tables and columns, or that it has no database",
+      "look_in": "Migrations, or the classes that match tables. Never production. If only production has it, mark it unknown, so a person can export the structure without records", "shown_in": "picture", "per": "system"
+    },
+    {
+      "id": "checks",
+      "what": "Which checks run on a change, with the command for each repo",
+      "look_in": "Automated checks, scripts, READMEs", "shown_in": "picture", "per": "system"
+    },
+    {
+      "id": "merging-and-releasing",
+      "what": "What makes a release go out",
+      "look_in": "The deployment pipeline and what starts it. Choose 'person' only if a source shows the approval step", "shown_in": "picture", "per": "system",
+      "unknown": "after-merge",
+      "options": [
+        {"value": "person", "label": "A person approves it", "set": "a person approves each release"},
+        {"value": "after-merge", "label": "It happens on its own after a merge", "set": "merging releases, so only a person merges"}
+      ]
+    },
+    {
+      "id": "tickets",
+      "what": "Where work is tracked",
+      "look_in": "Issues on the host, links in PRs and commits, connected tools", "shown_in": "picture"
+    },
+    {
+      "id": "docs",
+      "what": "Where the written docs are",
+      "look_in": "The repos and connected documents", "shown_in": "picture"
+    },
+    {
+      "id": "projects",
+      "what": "How a ticket or change shows which project it belongs to",
+      "look_in": "Parent issues, labels, milestones, tags, boards, branch names", "shown_in": "picture",
+      "unknown": "named in the plan, confirmed by a person"
+    },
+    {
+      "id": "outsiders",
+      "what": "Who outside relies on these systems, and through what",
+      "look_in": "Public endpoints, webhooks, exports, API docs, partner names", "shown_in": "picture"
+    },
+    {
+      "id": "risky-areas",
+      "what": "The areas that would hurt most if they broke, and why",
+      "look_in": "The main area entries, by worst case", "shown_in": "business"
+    },
+    {
+      "id": "always-sign-off",
+      "what": "Anything else that should need a person's sign-off here",
+      "look_in": "The risky areas and outsiders", "shown_in": "which-rules",
+      "always": ["database or schema changes", "removing or changing anything outsiders or stored data rely on", "infrastructure and deploy settings", "alerts and logging", "new outside libraries"],
+      "unknown": ""
     }
   ]
 }
