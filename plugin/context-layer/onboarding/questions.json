@@ -189,6 +189,21 @@
       ]
     },
     {
+      "id": "production-names", "per": "system",
+      "what": "Exact names that reach production: hosts, database servers, AWS profiles, clusters. Commands that name one are blocked",
+      "look_in": "Deployment files, setup code and settings names. Only the names, with '; ' between them, and never a password or key. Leave out a read-only role agents should use",
+      "shown_in": "picture",
+      "exact": true
+    },
+    {
+      "id": "blocked-files",
+      "what": "Patterns for files agents may not open, with '; ' between them, such as exports/*; *.dump",
+      "look_in": "The never-touch answer first, then exports, backups and key files in the repos",
+      "shown_in": "picture",
+      "unknown": "",
+      "exact": true
+    },
+    {
       "id": "tickets",
       "what": "Where work is tracked",
       "look_in": "Issues on the host, links in PRs and commits, connected tools", "shown_in": "picture"

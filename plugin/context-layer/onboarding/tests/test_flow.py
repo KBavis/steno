@@ -103,7 +103,7 @@ class FlowTest(unittest.TestCase):
         self.start()
         shown = self.found(SHOP, self.everything("shop"))["next"]
         self.assertIn("README.md. Not confirmed yet", shown["systems"]["shop"]["findings"]["hosting"])
-        self.assertEqual(set(shown["findings"]), {"tickets", "docs", "projects", "outsiders"})
+        self.assertEqual(set(shown["findings"]), {"blocked-files", "tickets", "docs", "projects", "outsiders"})
         self.assertIn("risky-areas", f.run(["show", "business"])["findings"])
 
     def test_unknown_takes_the_careful_choice_and_adds_a_gap(self):
@@ -157,6 +157,40 @@ class FlowTest(unittest.TestCase):
         for args in (["redo", "nope"], ["redo", "code", "--system", "shop"], ["redo", "hosting", "--system", "nope"]):
             with self.assertRaises(f.FlowError, msg=args):
                 f.run(args)
+
+    def test_blocked_names_are_exact_and_only_grow(self):
+        self.start()
+        names = lambda **k: {"id": "production-names", "system": "shop", "source": "infra"} | k
+        self.found(SHOP, [names(text="db.shop.example;  shop-prod")])
+        self.assertIn("- **production-names:** db.shop.example; shop-prod\n", self.settings())
+        for bad in (names(text="shop-prod"), names(text="none"),
+                    {"id": "production-names", "system": "shop", "unknown": "infra"}):
+            with self.assertRaises(f.FlowError, msg=bad):
+                self.found(findings=[bad])
+        self.found(findings=[names(text="db.shop.example; shop-prod; cache")])
+        f.run(["redo", "production-names", "--system", "shop"])
+        self.found(findings=[names(text="cache")])
+        self.assertIn("- **production-names:** cache\n", self.settings())
+        self.assertNotIn("**blocked-files:**", self.settings())
+
+    def test_agents_merge_only_where_a_person_allows_it(self):
+        self.walk()
+        allow = ["allow-merge", "shop", "yes", "--by", "Sam"]
+        with self.assertRaises(f.FlowError):  # merging releases here
+            f.run(allow)
+        person = {"id": "merging-and-releasing", "system": "shop", "choice": "person", "source": "Sam"}
+        self.found(findings=[person])
+        with self.assertRaises(f.FlowError):  # not confirmed yet
+            f.run(allow)
+        self.say("picture", text="yes")
+        self.assertIn("- **agents-may-merge:** no\n", self.settings())
+        with self.assertRaises(f.FlowError):
+            f.run(allow[:3])
+        f.run(allow)
+        self.assertIn("- **agents-may-merge:** yes\n", self.settings())
+        self.found(findings=[person | {"choice": "after-merge"}])
+        self.found(findings=[person])
+        self.assertIn("- **agents-may-merge:** no\n", self.settings())
 
     def older(self, personal="no", **changes):
         said = lambda *choices, text="": {"choices": list(choices), "text": text, "by": "Sam", "on": "2027-01-01"}

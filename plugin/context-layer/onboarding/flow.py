@@ -8,6 +8,8 @@ the onboarding part of settings.md. Needs only Python 3.
   flow.py show ID                   one question, with its current answer
   flow.py answer ID [CHOICE ...] [--text TEXT] --by NAME
   flow.py found FILE                save systems and findings from a JSON file
+  flow.py allow-merge SYSTEM yes|no --by NAME
+                                    whether agents may merge there. Off unless a person says yes
   flow.py drop-system ID            remove a system and its findings
   flow.py redo ID_OR_SECTION [--system ID]
                                     clear one part so it's done again
@@ -17,7 +19,8 @@ the onboarding part of settings.md. Needs only Python 3.
 Every question also accepts the choices "other" (with --text) and "unknown".
 A finding is something the agent works out from the sources. The person checks
 it at the question in its shown_in. A finding with per=system is kept for each
-system, as ID@SYSTEM.
+system, as ID@SYSTEM. One with exact=true is a list that the permissions hook
+reads, so it's written as it is, and "found" can add to it but not shorten it.
 """
 import argparse
 import datetime
@@ -165,8 +168,26 @@ def outcome(flow, state):
                 values += [found["text"]] if found.get("text") else []
                 seen = f["shown_in"] in state["answers"]
                 note = f" (from {found['source']}{'' if seen else '. Not confirmed yet'})"
+            if f.get("exact"):  # a hook reads this line, so write only the list itself
+                if values:
+                    settings[system][f["id"]] = "; ".join(values)
+                continue
             settings[system][f["id"]] = ("; ".join(values) or "unknown") + note
+    for system in state["systems"]:
+        settings[system]["agents-may-merge"] = "yes" if may_merge(state, system) else "no"
     return settings, gaps
+
+
+def releases_by_person(state, system):
+    return state["findings"].get(f"merging-and-releasing@{system}", {}).get("choice") == "person"
+
+
+def may_merge(state, system):
+    return system in state.get("may_merge", {}) and releases_by_person(state, system)
+
+
+def names_in(text):
+    return [one_line(part) for part in text.split(";") if one_line(part)]
 
 
 def org_dir():
@@ -225,6 +246,7 @@ def from_older(flow, data):
 def save(folder, flow, state):
     path = folder / "settings.md"
     old = path.read_text(encoding="utf-8") if path.exists() else "# Settings\n"
+    state["may_merge"] = {s: v for s, v in state.get("may_merge", {}).items() if may_merge(state, s)}
     settings, _ = outcome(flow, state)
     lines = [START, "<!-- Written by onboarding. Change an answer there, not here. -->", ""]
     lines += [f"- **{name}:** {one_line(value)}" for name, value in settings[None].items()]
@@ -281,6 +303,16 @@ def save_found(flow, state, data):
                 raise FlowError(f"{where}: needs a choice: {', '.join(by_value(f))}")
         elif not entry.get("text") or entry.get("choice"):
             raise FlowError(f'{where}: say what you found with "text"')
+        if f.get("exact"):
+            names = names_in(entry.get("text", ""))
+            if {n.lower() for n in names} & {"none", "unknown", "n/a"}:
+                raise FlowError(f'{where}: list only real names. If there are none, use "unknown" to say where you looked')
+            gone = set(names_in(state["findings"].get(key(f, system), {}).get("text", ""))) - set(names)
+            if gone:
+                raise FlowError(f"{where}: this would unblock {', '.join(sorted(gone))}. Keep them, or if the person agrees, "
+                                f"run redo {fid} first")
+            if names:
+                entry["text"] = "; ".join(names)
         new[key(f, system)] = entry | {"on": today}
         reopen(state, f["shown_in"])
     if data.get("systems"):
@@ -347,6 +379,8 @@ def check_flow(flow):
     for f in flow["findings"]:
         if f["shown_in"] not in order or finds and order.index(f["shown_in"]) < order.index(finds[0]):
             problems.append(f"{f['id']}: must be shown at a question after the look step")
+        if f.get("exact") and f.get("options"):
+            problems.append(f"{f['id']}: an exact list can't have options")
         if f.get("options") and f.get("unknown") not in by_value(f):
             problems.append(f"{f['id']}: unknown must point at the careful option")
     return problems
@@ -354,7 +388,7 @@ def check_flow(flow):
 
 def run(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "show", "answer", "found", "drop-system", "redo", "status", "check"])
+    parser.add_argument("command", choices=["next", "show", "answer", "found", "allow-merge", "drop-system", "redo", "status", "check"])
     parser.add_argument("id", nargs="?")
     parser.add_argument("choices", nargs="*")
     for option in ("--text", "--by", "--system"):
@@ -412,6 +446,17 @@ def run(argv):
         saved = save_found(flow, state, json.loads(Path(args.id).read_text(encoding="utf-8-sig")))
         return finish(saved=saved, add_gaps=[g for g in outcome(flow, state)[1]
                                              if key(g, g.get("system")) in saved])
+    if args.command == "allow-merge":
+        if args.id not in state["systems"] or args.choices not in (["yes"], ["no"]):
+            raise FlowError(f"Say which system, and yes or no. There is {', '.join(state['systems'])}")
+        if not args.by.strip():
+            raise FlowError("Say who decided with --by")
+        state.setdefault("may_merge", {}).pop(args.id, None)
+        if args.choices == ["yes"]:
+            if not releases_by_person(state, args.id) or "picture" not in answers:
+                raise FlowError(f"{args.id}: only possible once a person has confirmed that merging doesn't release")
+            state["may_merge"][args.id] = {"by": args.by.strip(), "on": datetime.date.today().isoformat()}
+        return finish(system=args.id, agents_may_merge=args.choices[0])
     if args.command == "drop-system":
         if args.id not in state["systems"]:
             raise FlowError(f"No system called {args.id}")

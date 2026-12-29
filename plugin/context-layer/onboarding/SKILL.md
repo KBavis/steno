@@ -80,6 +80,8 @@ Read only what the answers allow, and only with read-only access. Don't ask the 
 - **If you can't tell, use `unknown`** and say where you looked. Never fill a hole with a likely guess. The script adds a gap and takes the careful choice, such as only a person merging.
 - **If sources disagree,** save what the running setup shows, and name the disagreement in the text.
 
+- **`production-names` and `blocked-files` are enforced,** so write exact names and patterns only, with no explanation. If there are none, use `unknown`.
+
 **3. Draft entries** for the four pillars with the `record` tool:
 
 - **Domain:** who uses it, the main things that happen, what must never go wrong, special words
@@ -155,6 +157,10 @@ When it's done, `next` lists `ask_later`: questions with no answer yet, each wit
 4. To correct one finding, save it again with `flow.py found`. To look for it again, run `flow.py redo <finding>`, with `--system <id>` for one system only.
 
 **Adding a system or repo later:** add its link to the `code` answer and get the repo. Then follow the look step for that system only, and save it with `flow.py found`. The person checks the picture again, and nothing else. To remove a system, ask first, then run `flow.py drop-system <id>`.
+
+**Letting agents merge:** it's off for every system. Don't suggest it during setup. If the person asks for it, and merging there doesn't release anything, run `flow.py allow-merge <system> yes --by "<their name>"`. A change to how that system is released turns it off again.
+
+**Unblocking something:** `flow.py found` can only add to `production-names` and `blocked-files`. To take a name off, get the person's yes, run `flow.py redo <finding>`, and save the full new list right away.
 
 After changing a connection, look at that source again and update its findings and entries. Close gaps that no longer apply.
 
