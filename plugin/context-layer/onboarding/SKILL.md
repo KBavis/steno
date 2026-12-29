@@ -1,6 +1,6 @@
 ---
 name: onboarding
-description: Set up Steno for an organization, add a system to it later, or redo one part of that setup. Use when an organization folder is new, when settings.md is missing, when there's a new system or repo, or when the person wants to change an earlier setup answer.
+description: Set up Steno for an organization, add a system to it later, or redo one part of that setup. Use when an organization folder is new, when settings.md is missing, when there's a new system or repo, or when the person wants to see their setup or change any part of it.
 ---
 
 # Onboarding
@@ -175,14 +175,27 @@ When the person is there, start with `flow.py next` as usual. After `connect`, c
 
 When it's done, `next` lists `ask_later`: questions with no answer yet, each with when to ask it. Add them to the gaps, with that moment. Ask one the first time a change needs it, and save it the same way.
 
-## Redoing one part
+## Seeing the setup
 
-1. Run `flow.py status` and show what's set.
-2. To change one answer, run `flow.py show <id>`, ask it, and save the new answer over the old one.
-3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. Sections are `organization`, `limits`, `connections`, `look`, `review`, `history` and `finish`.
-4. To correct one finding, save it again with `flow.py found`. To look for it again, run `flow.py redo <finding>`, with `--system <id>` for one system only.
+When the person asks to see their setup, run `flow.py view` and show them the page it prints. It has their answers, each system and its repos, every entry with whether it's confirmed or a guess, and what's still missing. It changes nothing, so ask nothing first. If it's long, start with the systems and what's missing, and offer the rest.
 
-**Adding a system or repo later:** add its link to the `code` answer and get the repo. Then follow the look step for that system only, and save it with `flow.py found`. The person checks the picture again, and nothing else. To remove a system, ask first, then run `flow.py drop-system <id>`.
+End with one line: they can say what changed in their own words, such as "add a repository" or "we moved to another tracker".
+
+## Changing the setup
+
+Work out from the person's words what changed. Do only that part, and ask only what it affects:
+
+| What changed | What to do |
+|---|---|
+| A new repo | Save the `code` answer again with the old links and the new one, and get the repo. Work out which system it's in, then save that system with its full list of repos, and every finding the repo changes |
+| A new system | The same, then the look step for that system only |
+| A repo or system is gone | Ask first. Save the system with the repos that are left, or run `flow.py drop-system <id>`. Take it out of the `code` answer too |
+| A new connection | Save the `connect` answer again, look at that source, and update what it changes |
+| One answer | Run `flow.py show <id>`, ask it, and save the new answer over the old one |
+| Something you worked out is wrong | Save that finding again with `flow.py found`, with the person as the source |
+| A whole part needs doing again | Run `flow.py redo <section>`, or `flow.py redo <finding>` with `--system <id>`. Sections are `organization`, `limits`, `connections`, `look`, `review`, `history` and `finish` |
+
+Then run `flow.py next`. If a finding changed, the person checks that screen again, but show them only what's different. Update the entries and the summary page if the change affects them.
 
 **Letting agents merge:** it's off for every system. Don't suggest it during setup. If the person asks for it, and merging there doesn't release anything, run `flow.py allow-merge <system> yes --by "<their name>"`. A change to how that system is released turns it off again.
 
