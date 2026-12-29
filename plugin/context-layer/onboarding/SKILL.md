@@ -118,6 +118,16 @@ updated: 2027-01-01 by Claude
 ---
 ```
 
+## The summary page
+
+At `summary`, draft one page from [the template](../templates/summary.md): the purpose, what must never go wrong, special words, hard rules, and where to look. Every later session loads it, so keep it under 5,000 characters and link to entries by id instead of repeating them.
+
+- Use only what the person confirmed. Leave out guesses and anything off limits.
+- Show the whole page and correct it with the person. Then save it with the `record` tool, with the id `summary`. Claude Code may ask the person to approve that save.
+- Save it before answering the question. In `--text`, say only that the page was saved. If the Steno tools aren't connected, write `summary.md` in the organization folder.
+
+When a later answer changes something on this page, such as a new system, update the page the same way.
+
 ## Questions that can wait
 
 When it's done, `next` lists `ask_later`: questions with no answer yet, each with when to ask it. Add them to the gaps, with that moment. Ask one the first time a change needs it, and save it the same way.
@@ -126,7 +136,7 @@ When it's done, `next` lists `ask_later`: questions with no answer yet, each wit
 
 1. Run `flow.py status` and show what's set.
 2. To change one answer, run `flow.py show <id>`, ask it, and save the new answer over the old one.
-3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. For one system only, add `--system <id>`. Sections are `organization`, `limits`, `connections`, `systems`, `look`, `team`, `domain`, `rules`, `history` and `test`.
+3. To redo a whole part, run `flow.py redo <section>`, then follow the loop. For one system only, add `--system <id>`. Sections are `organization`, `limits`, `connections`, `systems`, `look`, `team`, `domain`, `rules`, `history`, `summary` and `test`.
 
 To correct a system's name or repos, run `flow.py system` again with the same id. To remove one, ask first, then run `flow.py drop-system <id>`.
 
@@ -134,6 +144,7 @@ If a new answer makes a later one wrong, such as a different issue tracker, that
 
 ## What it writes
 
+- `summary.md`: the one page every session loads.
 - `settings.md`: only the part between the onboarding markers. The organization's settings come first, then a part for each system with its repos. Anything else in that file stays as it is.
 - `onboarding.json`: the systems, and each answer, who gave it, and when.
 

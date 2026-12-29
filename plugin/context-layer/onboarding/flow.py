@@ -266,7 +266,7 @@ def check_flow(flow):
     questions = by_id(flow)
     if len(questions) != len(flow["questions"]):
         problems.append("two questions share an id")
-    if questions.keys() & sections - {"look", "test"}:
+    if questions.keys() & sections - {"look", "summary", "test"}:
         problems.append("a question and a section share an id")
     for q in flow["questions"]:
         qid = q["id"]

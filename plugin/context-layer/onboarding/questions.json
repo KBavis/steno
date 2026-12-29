@@ -10,6 +10,7 @@
     {"id": "domain", "title": "The business", "when": "start"},
     {"id": "rules", "title": "Rules and sign-off", "when": "start"},
     {"id": "history", "title": "Past incidents", "when": "start"},
+    {"id": "summary", "title": "The one-page summary", "when": "start"},
     {"id": "test", "title": "Test", "when": "start"},
     {"id": "later", "title": "Can wait", "when": "later"}
   ],
@@ -233,6 +234,12 @@
       "decides": "The high-risk list",
       "always": ["database or schema changes", "removing or changing anything outsiders or stored data rely on", "infrastructure and deploy settings", "alerts and logging", "new outside libraries"],
       "guess": "The fixed list, plus the risky areas, outsiders and rules already given"
+    },
+    {
+      "id": "summary", "section": "summary", "kind": "draft",
+      "ask": "Every later session reads this page first. What's wrong or missing?",
+      "decides": "What agents always know before they look anything up",
+      "guess": "The one-page summary, drafted as in 'The summary page' in SKILL.md"
     },
     {
       "id": "test", "section": "test", "kind": "step",
