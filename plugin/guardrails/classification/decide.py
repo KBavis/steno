@@ -94,11 +94,18 @@ def hidden_file(record):
 
 
 def fill(text, heading, body):
-    """Fill one empty section. Refuse if it already has something in it."""
-    pattern = re.compile(rf"(^## {re.escape(heading)}\n\n){re.escape(EMPTY)}$", re.M)
+    """Fill an empty section, or add below what an earlier commit left there."""
+    pattern = re.compile(rf"(^## {re.escape(heading)}\n\n)(.*?)(?=\n+## |\s*\Z)", re.M | re.S)
     if not pattern.search(text):
-        raise SystemExit(f"'{heading}' is missing or already filled in. Add a later event instead.")
-    return pattern.sub(lambda m: m.group(1) + body, text, count=1)
+        raise SystemExit(f"'{heading}' is missing. Put the heading back first.")
+    return pattern.sub(lambda m: m[1] + (body if m[2].startswith(EMPTY) else f"{m[2]}\n\n{body}"),
+                       text, count=1)
+
+
+def refuse_if_judged(args):
+    """One call per commit. A new commit is judged again."""
+    if re.search(rf"^\*\*Suggested:\*\*.*`{re.escape(args.commit)}`", args.record.read_text(), re.M):
+        raise SystemExit("The person has already judged this commit. Add a later event instead.")
 
 
 def describe(suggestion):
@@ -122,8 +129,7 @@ def suggest(args):
         message = f"The facts couldn't be read, so the change wasn't judged ({error}). Fix them and run this again."
     if suggestion["commit"] != args.commit:
         raise SystemExit("The facts are for a different commit. Judge the change again.")
-    if EMPTY not in args.record.read_text().split("## 8. ")[-1]:
-        raise SystemExit("The person has already judged this record.")
+    refuse_if_judged(args)
     hidden_file(args.record).write_text(json.dumps(suggestion, indent=2))
     print(message)
 
@@ -135,6 +141,7 @@ def reveal(args):
     suggestion = json.loads(hidden.read_text())
     if suggestion["commit"] != args.commit:
         raise SystemExit("There is a newer commit. Judge the change again before asking the person.")
+    refuse_if_judged(args)
     call = [f"**Own call, before seeing the suggestion:** {NAMES[args.call]}.",
             f"**Who and when:** {args.by}, {datetime.date.today()}.", f"**Why:** {args.why}"]
     if args.call == "low" and suggestion["always_needs_person"]:

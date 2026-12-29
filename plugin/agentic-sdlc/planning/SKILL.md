@@ -7,13 +7,15 @@ description: Use before building any change to software, when someone asks for a
 
 Take a request to a confirmed intent and a short plan. Until the person confirms the intent, you may read, research and draft, but not build: no code edits, migrations, or changes to outside systems.
 
+**If this change already has a record,** open it and carry on from the first step that isn't finished, instead of starting again. A plan with a confirmed intent goes to `implementation`, a built change to `verification`, and a verified one to `classification`.
+
 Match the effort to what the change could break, not to how many lines it touches. A small, contained change should take a few lines of plan.
 
 ## 1. Look things up
 
 Find what bears on this request before you play it back. Don't load everything.
 
-- **Context:** use the `steno` server's `search`, then `read` on the entries that matter. Try the business words, the part of the system, and the rules that could apply, and look in History for earlier decisions, similar changes and incidents. Check `gaps` for known holes in that area.
+- **Context:** use the `steno` server's `search`, then `read` on the entries that matter. Try the business words, the part of the system, and the rules that could apply, and look in History for earlier decisions, similar changes and incidents. Check `gaps` (with `action: list`) for known holes in that area.
 - **Code:** read the repositories directly. Trace who calls, reads or writes what you'd change, including in the other repositories.
 - **Tickets:** if a ticket tool is connected, look for duplicates and blocking work.
 
@@ -52,6 +54,8 @@ Always do this, even for a one-line fix. Keep it to a few lines, readable aloud:
 
 Leave out "Before we start" and "Questions" when empty. If the change belongs to a project in History, name it. Mention anything important you couldn't see.
 
+If you can already see that the plan will need approval (step 5), such as a change to what gets stored, say so here and show the short plan with it, so one answer can settle both.
+
 Ask about behavior and limits, never about names, structure or which tests to write. Those are yours to decide.
 
 **Then stop and wait for the person to confirm.** If nobody can answer, save the record as it stands and end there. If they correct you, play back only what changed.
@@ -64,7 +68,7 @@ Use only the lines that apply, but always include **Looked up**, **Likely impact
 
 - **Value:** who benefits and how we'd notice, or "none" and the technical reason.
 - **What changes:** what will behave differently, and what must stay true, such as "an order is never charged twice".
-- **Likely impact:** what it touches, what depends on that, and the worst likely result. Go back through the entries you read and name every consumer they mention that uses what you're changing, or say why it isn't affected. Say which others you checked, which you couldn't, and roughly how much code it touches.
+- **Likely impact:** what it touches, what depends on that, and the worst likely result. Go back through the entries you read and name every consumer they mention that uses what you're changing, or say why it isn't affected. Say which others you checked, which you couldn't, and roughly how much code it touches. Name any new library it needs, since the person has to agree to one.
 - **Looked up:** what you searched, what you found, and **what you couldn't see**.
 - **Edge cases:** the ones that matter here, each with the behavior you chose. Consider empty, repeated and simultaneous requests, boundaries in time and size, failures partway through, old data, and the wrong user. Bring one to the person only when the right behavior is unclear.
 - **Verify:** a proof for every goal and every serious risk, as a table. Name any obvious check you're skipping, and why.
@@ -87,7 +91,11 @@ Ask for approval of the full plan if **any** of these is true:
 
 If so, say which one applies, give the plan with your recommendation, and wait. Confirming the intent isn't approving the plan. If they arrive together, the person must have seen the plan.
 
-Otherwise, say in one line that the plan is saved and carry on to building. If one of these becomes true while building, stop and come back here.
+Otherwise, save the plan (step 6) and say so in one line.
+
+**Then start the `implementation` skill straight away,** or as soon as the plan is approved. Don't ask whether to begin: confirming the intent already said so. If they asked only for a plan, stop there.
+
+**If the plan changes** while building or after a check, get the person's answer first. Then add it to the end of the plan under `### Changed <date>`: what changed, why, and who agreed. Leave the earlier text as it was, and go back to `implementation`.
 
 ## 6. Save it to the change record
 
