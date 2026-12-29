@@ -1,0 +1,19 @@
+Log the import's progress after each page
+
+diff --git a/src/catalogue.js b/src/catalogue.js
+index 7a5a5c4..6c877b4 100644
+--- a/src/catalogue.js
++++ b/src/catalogue.js
+@@ -1,10 +1,11 @@
+ // The partner only sends tools added after the cursor, so a page we skip
+ // never comes again.
+-export async function importCatalogue(db, partner) {
++export async function importCatalogue(db, partner, log = () => {}) {
+   let page = await partner.fetchAfter(db.cursor);
+   while (page.tools.length > 0) {
+     await db.saveTools(page.tools);
+     await db.saveCursor(page.cursor);
++    log(`Imported ${page.tools.length} tools`);
+     page = await partner.fetchAfter(page.cursor);
+   }
+ }
