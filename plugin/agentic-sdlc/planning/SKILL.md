@@ -64,7 +64,7 @@ Use only the lines that apply, but always include **Looked up**, **Likely impact
 
 - **Value:** who benefits and how we'd notice, or "none" and the technical reason.
 - **What changes:** what will behave differently, and what must stay true, such as "an order is never charged twice".
-- **Likely impact:** what it touches, what depends on that, and the worst likely result. Say which consumers you checked, which you couldn't, and roughly how much code it touches.
+- **Likely impact:** what it touches, what depends on that, and the worst likely result. Go back through the entries you read and name every consumer they mention that uses what you're changing, or say why it isn't affected. Say which others you checked, which you couldn't, and roughly how much code it touches.
 - **Looked up:** what you searched, what you found, and **what you couldn't see**.
 - **Edge cases:** the ones that matter here, each with the behavior you chose. Consider empty, repeated and simultaneous requests, boundaries in time and size, failures partway through, old data, and the wrong user. Bring one to the person only when the right behavior is unclear.
 - **Verify:** a proof for every goal and every serious risk, as a table. Name any obvious check you're skipping, and why.
@@ -103,7 +103,7 @@ Create it when you play the request back, and update it as things are settled. K
 
 - **1. Request:** the person's own words, your playback, each challenge and how it was settled, and who confirmed it and when. Write "waiting for confirmation" until they have.
 - **2. Plan:** from step 4, plus whether approval was needed, why, and who gave it. Leave it unfilled until the intent is confirmed.
-- **3. Context used:** one row per decision, with "Planning" as the step. Write `guess` as the source where there is none. A guess can make you more careful, never less.
+- **3. Context used:** one line per decision, added to what's there (`record` with `append: true`): `- **Planning:** the decision, and why. Source: <entry>, last confirmed <date, or never>. Not found: <what you looked for>.` Write `Source: guess` where there is none. A guess can make you more careful, never less.
 
 Don't suggest whether the change is low or high risk overall. A later step does that, after the person has judged for themselves.
 

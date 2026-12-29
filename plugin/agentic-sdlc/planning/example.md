@@ -41,8 +41,6 @@ The person answers: "OK, 4 hours."
 
 ### 3. Context used
 
-| Step | Decision | Reason | Source, and when a person last confirmed it | Looked for but not found |
-|---|---|---|---|---|
-| Planning | 4 hours, not 24 | The rule's upper limit | `rules/account-security`, confirmed 2030-01-10 | An exception to the rule |
-| Planning | Leave sign-in links alone | They have a separate setting | `shop/config/auth.exs:41` at `a1b2c3d` | |
-| Planning | Old links get the new limit | Simpler than two limits | guess | Any earlier decision on this |
+- **Planning:** 4 hours, not 24, because that's the rule's upper limit. Source: `rules/account-security`, last confirmed 2030-01-10. Not found: an exception to the rule.
+- **Planning:** leave sign-in links alone, because they have a separate setting. Source: `shop/config/auth.exs:41` at `a1b2c3d`.
+- **Planning:** old links get the new limit, because it's simpler than two limits. Source: guess. Not found: any earlier decision on this.
