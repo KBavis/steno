@@ -19,7 +19,7 @@ One small MCP server, the standard way to give an agent tools, is the way in for
 | `read` | Opens one entry, such as a whole project with its decisions and changes | Read-only |
 | `record` | Adds or updates a fact, decision, incident, project, or piece of work | Saved as a guess until a person confirms it |
 | `gaps` | Lists, adds, and closes gaps | Closing one needs the entry that fills it |
-| `confirm` | Marks an entry as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
+| `confirm` | Marks one or more entries as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
 
 Code, tickets, and cloud settings are read with their own tools, not through these. People can open and correct the files directly.
 

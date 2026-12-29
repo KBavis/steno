@@ -39,8 +39,11 @@ TOOLS = [
           "who": {**TEXT, "description": "Who might know"},
           "gap": {**TEXT, "description": "The gap to close, such as G3"},
           "entry": {**TEXT, "description": "The id of the entry that fills it"}}, ["action"]),
-    tool("confirm", "Mark an entry as checked by a person. Only when that person has read it.",
-         {"id": TEXT, "by": {**TEXT, "description": "The person who checked it"}}, ["id", "by"]),
+    tool("confirm", "Mark entries as checked by a person. Only ones that person has read. "
+         "If any id is wrong, nothing is confirmed.",
+         {"id": TEXT, "ids": {"type": "array", "items": TEXT, "minItems": 1,
+                              "description": "Several entries, approved together"},
+          "by": {**TEXT, "description": "The person who checked them"}}, ["by"]),
 ]
 
 
