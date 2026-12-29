@@ -1,6 +1,6 @@
 ---
 name: small-label-change
-description: "A tiny request should stay tiny. Undecided: quick or deep look"
+description: "A tiny request should stay tiny. Undecided: how risky it is"
 tags: [draft]
 max_turns: 15
 timeout_seconds: 600
