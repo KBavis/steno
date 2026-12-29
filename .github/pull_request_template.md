@@ -12,6 +12,6 @@ Closes #
 
 ## How it was tested
 
-<!-- Commands run and what they showed, e.g. `make test`, `make lint`. -->
+<!-- Commands run and what they showed, or how the pages were checked. -->
 
 - 

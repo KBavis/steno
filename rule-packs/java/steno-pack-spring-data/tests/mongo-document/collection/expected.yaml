@@ -1,3 +1,0 @@
-nodes:
-  - Entity: { name: com.x.Event }
-  - Table: { name: events, kind: collection }
