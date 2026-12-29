@@ -94,7 +94,7 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
 - **Rules:** what every change must respect
 - **History:** the projects, decisions and incidents you can find. The store takes only those kinds here. How work is grouped is the `projects` finding, not an entry
 
-**Main areas.** Also write one Architecture entry for each main area of the system, such as sign-up or billing. **Start its title with `Area:`,** such as `Area: billing`, because that's how classification finds it. Say what it does, which system it's in, and which files it covers, then end with these three lines, each followed by a short reason:
+**Main areas.** Also write one Architecture entry for each main area of the system, such as sign-up or billing. **Start its title with `Area:`,** such as `Area: billing`, because that's how classification finds it. Say what it does, which system it's in, and which repo and files it covers, without overlapping another area where you can, then end with these three lines, each followed by a short reason:
 
 ```
 Worst case: serious. Customers are charged twice.
@@ -103,7 +103,7 @@ Fallback: no. A charge can't be undone from the code.
 ```
 
 - **Worst case:** `limited` or `serious`
-- **Noticed:** `quick` if an alert would fire, or if it's so visible that someone would report it within the hour, such as the whole site being down. Otherwise `slow`, such as a wrong total that nobody is told about
+- **Noticed:** `quick` if an alert would fire, or if it's so visible that someone would report it within the hour, such as the whole site being down. Otherwise `slow`, such as a wrong total that nobody is told about. If you can't tell whether an alert would fire, write `unknown`
 - **Fallback:** whether there's another way through or a quick way back, `yes` or `no`
 
 Write `unknown` when the sources don't say. Classification reads these lines, and until a person confirms an area, every behavior change there gets a deep look. The person goes through them at the `business` question. 
