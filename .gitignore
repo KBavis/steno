@@ -11,3 +11,6 @@ docs/my_docs/
 # Editors / OS
 .idea/
 .DS_Store
+
+# Python
+__pycache__/
