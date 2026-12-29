@@ -122,7 +122,10 @@ class Store:
     def entries(self):
         for pillar in PILLARS:
             for path in sorted((self.root / pillar).rglob("*.md")):
-                yield self.load(path)
+                # Hidden files, and the proof saved beside a change record, aren't entries.
+                folders = path.relative_to(self.root).parts
+                if not any(p.startswith(".") or p.endswith(".evidence") for p in folders):
+                    yield self.load(path)
 
     def find(self, entry_id):
         found = [e for e in self.entries() if e["header"]["id"] == entry_id]
@@ -168,7 +171,8 @@ class Store:
                 raise StoreError(f"There is no {id} page yet. Onboarding creates it.")
             return {"id": id, "body": path.read_text(encoding="utf-8")}
         entry = self.find(id)
-        result = {**entry["header"], "project": entry["project"], "body": entry["body"]}
+        result = {**entry["header"], "project": entry["project"], "file": str(entry["path"]),
+                  "body": entry["body"]}
         if entry["path"].name == "overview.md" and entry["project"]:
             result["entries"] = [e for e in self.search(project=entry["project"], limit=50)["results"]
                                  if e["id"] != id]
