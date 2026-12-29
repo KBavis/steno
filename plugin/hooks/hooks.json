@@ -9,6 +9,12 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "^(Bash|Monitor|PowerShell|Read|Edit|Write|NotebookEdit|Grep|Glob|mcp__.*)$",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/guardrails/permissions/guard.py\"", "timeout": 15, "onFailure": "block" }
+        ]
+      },
+      {
         "matcher": "mcp__.*steno__(confirm|record)",
         "hooks": [
           { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ask_person.py\"" }
