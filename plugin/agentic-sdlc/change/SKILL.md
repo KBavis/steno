@@ -11,15 +11,17 @@ If a gate stops you, do what it asks. Never look for a way around it. Once a cha
 
 ## 1. Agree
 
-Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time for this area, its rules and past incidents. A `guess` entry can make you more careful, never less.
+Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time, file names too, for this area, its rules and past incidents. A `guess` entry can make you more careful, never less.
 
 **Challenge the request** if it would break something, go against a rule or past decision, or repeat an incident. Cite where you saw it and recommend a way forward. A general "go ahead" doesn't settle a conflict the person wasn't told about. Don't invent one if there's none.
+
+**See the problem yourself** if you can. The request may name only part of it, so plan for everything the goal needs.
 
 Decide whether it's simple or risky, and what the person will do at the end, with [risk-rules.md](../../guardrails/classification/risk-rules.md).
 
 Ask a question only if its answer changes the result, with your recommendation, and wait for the answer.
 
-When nothing is open, play it back with `agree`, on a branch name you pick. That prompt is the playback, so don't write it out twice. Keep it short: what you think they want, what done looks like, and the risk in one line with the reason, such as "12 lines of layout, no personal data, easy to undo". Say what they still won't be able to do afterwards, and which facts you're assuming because you couldn't see them. For a risky change, the plan is what they're approving, so add the edge cases and how you'll prove each goal. If nobody can answer, end with the playback.
+When nothing is open, play it back with `agree`, on a branch name you pick. That prompt is the playback, so don't write it out twice. Keep it short: what you think they want, what done looks like, and the risk in one line with the reason, such as "12 lines of layout, no personal data, easy to undo". Start with anything only they can check. Say what they still won't be able to do afterwards, and what you're assuming. For a risky change, the plan is what they're approving, so add the edge cases and how you'll prove each goal. If nobody can answer, write the playback as your reply and stop.
 
 ## 2. Build
 
@@ -38,7 +40,7 @@ Note a choice under "Choices" in the record (`record`, with `append`) only if so
 
 ## 3. Check
 
-Commit, then start the `checker` agent straight away. Give it the repository's path, the branch, and the record's id. **Don't explain or defend your work,** so it judges for itself. If you can't start it, stop and say so. Your own check doesn't count.
+Commit, then start the `checker` agent straight away. Give it the repository's path, the branch, and the record's id. **Don't explain or defend your work,** so it judges for itself. If you can't start it, stop, set `needs_you` and say so. Your own check doesn't count.
 
 If it fails, fix the cause, keep the test that showed it, commit, and have it checked again. After three failures in a row, the person decides how to go on.
 
@@ -50,7 +52,7 @@ Push the branch and open the pull request, following the repository's template. 
 
 Then tell the person in a few lines, with the link, and call `status` for this change so its record is current. **They merge, never you.** If they send it back, go to step 2. If they say the risk was wrong, note it under "Decision" and propose a fix to the rules or the organization's list. When it's merged or dropped, call `status` with `done` and `decision`. Ask the person at most one short question for it.
 
-**Outcomes make history useful.** When you learn how an earlier change went, add a dated line to its record: `Outcome: good so far`, with how long it has been live, or `Outcome: bad`, with what happened. When you fix a bug, find the change that caused it and mark that one bad.
+**Outcomes make history useful.** When you learn how an earlier change went, add a dated line to its record: `Outcome: good so far`, with how long it has been live, or `Outcome: bad`, with what happened. When you fix a bug, mark the change that caused it bad, if it has a record.
 
 ## Where things stand
 
