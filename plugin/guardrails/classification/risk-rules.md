@@ -41,7 +41,11 @@ A guess can make a change risky. It can't be the reason a change is simple.
 
 - A related incident makes it risky, and at least a `once-over` that names the incident.
 - A close match to an earlier change saves you time. Name it, say what differs and how it turned out. It doesn't lower the rating or skip a check, and copied code can carry a copied mistake.
-- If one kind of change keeps going well, you can suggest a lighter check for it. The person decides, and one bad outcome puts it back. This never covers the "always risky" list.
+
+**Exceptions** treat one narrow kind of change, in one place, differently. Each is written in the organization's Rules notes with a reason, a date and the changes behind it.
+
+- **Stricter:** suggest one whenever it would have caught something. It applies at once, and only the person removes it.
+- **Lighter:** suggest one when a kind keeps going well. It applies only once the person confirms it, and one bad outcome ends it. Never for the database, access, anything outsiders rely on, or these rules.
 
 ## 2. What the person does
 
