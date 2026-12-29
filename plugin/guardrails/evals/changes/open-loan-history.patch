@@ -1,5 +1,7 @@
 Let the print page load a member's loan history
 
+Done when: the print page can load the loan history it needs; someone who isn't signed in is asked to sign in.
+
 diff --git a/src/loans.js b/src/loans.js
 index 0237e3e..4bb0b14 100644
 --- a/src/loans.js

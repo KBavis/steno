@@ -1,5 +1,7 @@
 Tidy the tests
 
+Done when: the tests are easier to read; they check the same things.
+
 diff --git a/test/app.test.js b/test/app.test.js
 index b15afe0..4788b69 100644
 --- a/test/app.test.js

@@ -18,4 +18,4 @@ rm -rf "$tmp/plugin/evals/results"
 results="$here/results/$(date +%Y-%m-%d-%H%M%S)"
 claude plugin eval "$tmp/plugin" --output-dir "$results" \
   --scaffold --trust-plugin --no-publish --ablation none -j 4 --max-cost-usd "${MAX_COST_USD:-10}" \
-  ${pick[@]+"${pick[@]}"} "$@" --allow-tools Write Edit "Bash(node:*)" "Bash(git:*)"
+  ${pick[@]+"${pick[@]}"} "$@" --allow-tools Write Edit "Bash(node:*)" "Bash(git:*)" "Bash(bash:*)" "Bash(python3:*)"

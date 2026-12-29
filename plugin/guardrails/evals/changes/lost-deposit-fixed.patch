@@ -1,5 +1,7 @@
 Stop members saving a blank tool name
 
+Done when: a blank tool name is refused; a real name is still accepted.
+
 diff --git a/src/tools.js b/src/tools.js
 index 1606837..fde007a 100644
 --- a/src/tools.js

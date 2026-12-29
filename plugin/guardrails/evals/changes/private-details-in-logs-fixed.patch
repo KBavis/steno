@@ -1,5 +1,7 @@
 Log when a sign-in code has been sent, to help with support questions
 
+Done when: there is a log line once a sign-in code has been sent.
+
 diff --git a/src/accounts.js b/src/accounts.js
 index a0aff03..c22a8fb 100644
 --- a/src/accounts.js

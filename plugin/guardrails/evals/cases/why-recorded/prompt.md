@@ -7,3 +7,5 @@ timeout_seconds: 600
 ---
 
 Why do loans last 14 days?
+
+The repository is in `tool-shed`, and Steno's organization folder is `organization`.

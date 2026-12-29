@@ -1,5 +1,7 @@
 Remove blank lines
 
+Done when: the file has fewer blank lines; nothing behaves differently.
+
 diff --git a/src/loans.js b/src/loans.js
 index 0237e3e..0cd834d 100644
 --- a/src/loans.js
