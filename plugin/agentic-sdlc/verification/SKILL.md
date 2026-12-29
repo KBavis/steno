@@ -12,8 +12,9 @@ Find out whether a change does what its plan says without breaking anything, and
 1. **Find the change record**, `history/changes/<date>-<slug>.md` or `history/projects/<project>/changes/<date>-<slug>.md`, in the folder named by `STENO_ORG_DIR`. If the variable is missing, ask where the record is. Never write records into the code repository. If the change has no record, copy the template from `${CLAUDE_PLUGIN_ROOT}/guardrails/audit-trail/change-record.md`.
 2. **Read the plan** in it: the outcomes, how each will be verified, the likely impact, and how to undo it. If there is no plan, write the request as a short list of outcomes and have the person confirm it. Don't work the plan out from the code.
 3. **Read `settings.md`** in the same folder for this repository's check and test commands, risky areas, limits, and `failed rounds` if set. If the commands aren't there, find them in the repository's own docs and CI files, and note that.
-4. **Commit the change on its branch.** Proof belongs to one exact commit. Note the base it branched from.
-5. **Make the evidence folder** beside the record, named `<date>-<slug>.evidence/`, with a folder for each round: `round-1/`, `round-2/`.
+4. **Commit the change on its branch.** Note the base it branched from.
+5. **For new behavior, get tests written from the plan.** Start the `plan-tester` agent with the plan, the public names it needs to call, and a separate checkout of the base version (`git worktree add --detach <temporary folder> <base>`), so it can't see the new code. Copy its tests into the project and commit them now, before round 1, because proof belongs to one exact commit. Where it says the plan is unclear, pick the safest behavior and record the choice. Stop and ask only in a risky area, or where the choice is hard to undo.
+6. **Make the evidence folder** beside the record, named `<date>-<slug>.evidence/`, with a folder for each round: `round-1/`, `round-2/`.
 
 Use only made-up data. Never use production logins or data.
 
@@ -36,17 +37,16 @@ Steps 2 and 3 can run at the same time. Finish both before deciding, so one roun
 **Step 2. Tests and the plan.**
 
 - Run all the existing tests. A test that fails and then passes on a second try is recorded as unreliable, not as passed. Never change or weaken an existing test to get a pass. If the plan means a test must change, record which one and why, for the person to look at.
-- For new behavior, start the `plan-tester` agent. Give it the plan, the public names it needs to call, and a separate checkout of the base version to work in (`git worktree add --detach <temporary folder> <base>`), so it can't see the new code. Its tests should fail on the base and pass on the change. Run them on both.
-- Where it reports that the plan is unclear, pick the safest behavior and record the choice. Stop and ask only in a risky area, or where the choice is hard to undo.
+- Run the tests written from the plan, on the base and on the change. They should fail on the base and pass on the change.
 - Where a test doesn't fit, such as a setting or a version update, run the system, use it, and save what happened.
 - Match every outcome in the plan to its proof. An outcome with no proof is a gap: look for another proof, and if there is none, treat it as an unproven concern (below).
-- Compare what the change really touches with the plan's likely impact. Find everything that depends on the changed code. Classification needs the answer.
+- Compare what the change really touches with the plan's likely impact. Find everything that depends on the changed code. Look up the architecture entries for it, and check every consumer they name, even ones outside this repository. One the plan missed is a finding. Classification needs the answer.
 
 **Step 3. Four reviews, on every change.** Save the diff to `round-<n>/change.diff`, then start all four at the same time:
 
 `bugs-reviewer`, `privacy-reviewer`, `security-reviewer`, `reliability-reviewer`
 
-Give each one only the plan, the diff's path, the repository's path, and the relevant rules and past incidents. Don't pass on the builder's explanation or your own opinion, so they judge for themselves. Each must return its reasoning, even for "no concerns". Send back an answer that has none.
+Give each one only the plan, the diff's path, the repository's path, and the relevant rules, architecture entries, and past incidents from History. If you found no incidents, say you looked. Don't pass on the builder's explanation or your own opinion, so they judge for themselves. Each must return its reasoning, even for "no concerns". Send back an answer that has none.
 
 **Step 4. Prove each finding.** Merge duplicates. A finding that a failing plan test already shows is proven, so point to that test. For each of the others, start one `finding-prover` agent. Run them one at a time, or together if each has its own checkout that can run the tests. Afterwards, check that `git status` is clean and remove the extra checkouts. Each returns one of:
 
@@ -74,9 +74,9 @@ A proven problem that was there before this change doesn't fail the round. Recor
 
 ## Fill in the record
 
-Only sections 4, 5, and 6 are yours, plus new rows in section 3. Replace each `_Not filled in yet._` line. Keep the headings exactly as they are, because a script finds the sections by them. Use `###` for headings of your own. If the `steno` tools are available, write with `record`: the change's `id`, `section` (such as `Checks run`), and `body`. Otherwise edit the file.
+Only sections 4, 5, and 6 are yours, plus new lines in section 3. Replace each `_Not filled in yet._` line. Keep the headings exactly as they are, because a script finds the sections by them. Use `###` for headings of your own. If the `steno` tools are available, write with `record`: the change's `id`, `section` (such as `Checks run`), and `body`. For section 3, also set `append` to true. Otherwise edit the file.
 
-- **Context used:** a row for each decision that relied on something you looked up: decision, reason, source. No source means it's a guess.
+- **Context used:** a line for each decision that relied on something you looked up: `- **Verification:** <the decision, and why>. Source: <entry>, last confirmed <date, or never>. Not found: <what you looked for>.` No source means it's a guess.
 - **Checks run:** for each round, the commit and a table: `Step | Expected, from the plan | Observed | Evidence | Result`. Keep failed rounds, gaps, and anything not run.
   End with the impact found: `contained`, `wide`, or `unclear`, what depends on the change, and whether it goes beyond the plan.
 - **Reviews:** for each of the four, the result, the reasoning, what it couldn't check, and each finding with its verdict and evidence.
