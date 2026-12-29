@@ -7,6 +7,8 @@
 3. Start Claude Code with the plugin: `claude --plugin-dir <path to steno>/plugin`
 4. Set the organization up: `/steno:onboarding`
 
-Claude Code then has five tools, which read and write plain Markdown files in that folder: `search`, `read`, `record`, `gaps`, and `confirm`. It asks you before it confirms an entry, or changes the settings or summary page. If the folder has a `summary.md`, every new session starts with it, so keep it to one page.
+Then ask for a change in plain words, from inside its repository. The steps follow each other, and Claude stops when it needs you to decide. Nothing is merged or deployed.
+
+Claude Code has five tools, which read and write plain Markdown files in that folder: `search`, `read`, `record`, `gaps`, and `confirm`. It asks you before it confirms an entry, or changes the settings or summary page. If the folder has a `summary.md`, every new session starts with it, so keep it to one page.
 
 Run the tests from the top of the repository: `python3 -m unittest discover plugin/context-layer/tools`, and the same for `plugin/hooks`.

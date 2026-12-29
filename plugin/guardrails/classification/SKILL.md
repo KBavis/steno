@@ -17,9 +17,9 @@ This is a suggestion only. **It never merges anything, and a person merges every
 
 ## Steps
 
-1. Check that sections 1 to 6 of the change record are filled in. If not, say which step is missing and stop.
+1. Check that sections 1 to 6 of the change record are filled in, and that the last round in section 4 passed on the newest commit. If not, go back to the skill for the missing step: `planning`, `implementation`, or `verification`.
 2. Start the `classifier` agent with the path of the record and the full commit id. It saves its suggestion without telling you what it is. **Don't open the hidden file, and don't guess the result aloud.**
-3. Give the person a short catch-up: the goal, what changed, the proof, and any open risks. Then ask for their own call, low, quick look, or deep look, and a one-line reason.
+3. Give the person a short catch-up: the goal, what changed, the proof, and any open risks. If a risk is waiting for sign-off, ask about it here. Then ask for their own call, low, quick look, or deep look, and a one-line reason. **Stop and wait for the answer.**
 4. Save their call, which also shows the suggestion:
 
    ```
@@ -29,7 +29,9 @@ This is a suggestion only. **It never merges anything, and a person merges every
 5. Show both. If they disagree, neither is right by default: what the change actually affects settles it. Ask the person to mark the suggestion right or wrong, and add that under "Later events" with the reason.
 6. If the suggestion was wrong, propose a fix to the area's entry or to these rules. A person approves it.
 
-Never make the call for the person. If there is a new commit, start again from step 2.
+Never make the call for the person.
+
+The change ends here for now, and the person merges it. If they want something fixed instead, save their call on this commit first (step 4), then go to the `implementation` skill. Any new commit is verified again from the start, then judged again from step 2. The script keeps the earlier answers and adds the new ones below them.
 
 ## The rules
 
