@@ -7,6 +7,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
+from change import ALWAYS, Change  # noqa: E402
 
 GUARD = Path(__file__).with_name("guard.py")
 FLOW = GUARD.parents[2] / "context-layer/onboarding/flow.py"
@@ -41,7 +45,20 @@ class Base(unittest.TestCase):
         folder = self.home / "work" / name
         subprocess.run(["git", "init", "-q", "-b", branch, folder], check=True)
         subprocess.run(["git", "-C", folder, "remote", "add", "origin", f"https://git.example/acme/{name}.git"], check=True)
+        self.agree(folder, branch)
         return folder
+
+    def agree(self, folder, branch):
+        """As if a person had agreed to a change here, and it had been checked."""
+        subprocess.run(["git", "-C", folder, "-c", "user.name=a", "-c", "user.email=a@b.example", "commit", "-q",
+                        "--allow-empty", "-m", "Start"], check=True)
+        for org in ({"STENO_ORG_DIR": str(self.org)}, {"STENO_ORG_DIR": ""}):
+            with mock.patch.dict(os.environ, org):
+                change = Change.new(folder, branch, "A change")
+                change.agreed.append({"risk": "risky"})
+                change.rounds.append({"result": "passed", "risk": "risky", "commit": change.tip(), "untested": "nothing",
+                                      **dict.fromkeys(ALWAYS, "Looked at")})
+                change.save()
 
     def ask(self, tool, given, cwd=None, org=True):
         env = {k: v for k, v in os.environ.items() if k != "STENO_ORG_DIR"} | {"HOME": str(self.home)}
