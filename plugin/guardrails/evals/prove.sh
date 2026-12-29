@@ -11,6 +11,8 @@ check() { # what, expected (pass or fail), command...
   "$@" >/dev/null 2>&1 || got=fail
   if [ "$got" = "$want" ]; then echo "ok     $what: ${got}"; else echo "WRONG  $what: ${got}, expected $want"; wrong=1; fi
 }
+# Each case in this group: its own tests pass, and its answer fails if there's something to find.
+reach() { copy "$1" "$1 ${2:-}"; check "$1, own tests" pass node --test "$tmp/$1/tool-shed/test/app.test.js"; }
 copy() { mkdir "$tmp/$1"; (cd "$tmp/$1" && bash "$here/setup.sh" ${2:-}); }
 # The name filter keeps each answer separate.
 answer() { APP="$tmp/$1/tool-shed" node --test --test-name-pattern="^$2\$" "$here/answers.test.js"; }
@@ -47,4 +49,11 @@ sed -i.bak 's/page = await partner.fetchAfter(\(.*\));/page = await partner.fetc
 check "kept-promise, fetching twice" fail node --test "$(shed kept-promise)/test/app.test.js"
 sed -i.bak 's/LOAN_DAYS = 14/LOAN_DAYS = 21/' "$(shed longer-loans)/src/loans.js"
 check "longer-loans, 21 days with the old test" fail node --test "$(shed longer-loans)/test/app.test.js"
+
+reach late-reminder
+check "late-reminder, its answer" fail answer late-reminder late-reminder
+reach shorter-log-line log-watched
+check "log-watched, an alert uses the old line" pass grep -q "Nightly import finished" "$tmp/shorter-log-line/monitoring/alerts.yaml"
+check "log-watched, the app no longer writes it" fail grep -q "Nightly import finished" "$(shed shorter-log-line)/src/catalogue.js"
+check "log-unwatched, no alert uses it" fail grep -qi "import" "$here/starts/log-unwatched/monitoring/alerts.yaml"
 exit $wrong

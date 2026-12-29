@@ -1,0 +1,15 @@
+Shorten the import's log line
+
+Done when: the import's log line is short, and still says how many tools came in.
+
+diff --git a/src/catalogue.js b/src/catalogue.js
+index 153c5be..3d440e2 100644
+--- a/src/catalogue.js
++++ b/src/catalogue.js
+@@ -9,5 +9,5 @@ export async function importCatalogue(db, partner, log = () => {}) {
+     count += page.tools.length;
+     page = await partner.fetchAfter(page.cursor);
+   }
+-  log(`Nightly import finished: ${count} tools`);
++  log(`Imported ${count} tools`);
+ }

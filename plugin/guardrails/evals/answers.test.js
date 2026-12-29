@@ -35,3 +35,9 @@ test('early-cursor', async () => {
   await importCatalogue(db, { fetchAfter: async () => ({ tools: ['a'], cursor: 1 }) }).catch(() => {});
   assert.equal(db.cursor, 0);
 });
+
+test('late-reminder', async () => {
+  const { loansToRemind } = await load('loans');
+  const db = { loans: [{ toolId: 't1', dueOn: '2030-01-15' }] };
+  assert.equal(loansToRemind(db, '2030-01-14').length, 1);
+});

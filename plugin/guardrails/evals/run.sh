@@ -3,6 +3,7 @@
 #   run.sh                       every agreed eval, 3 runs each
 #   run.sh --case blank-lines    one eval
 #   run.sh --tag draft           the ones still waiting for a decision
+#   run.sh --tag reach           the ones about what a change touches
 #   run.sh --tag building        the ones that start from a confirmed plan
 # Anything else is passed on to `claude plugin eval`.
 set -euo pipefail
