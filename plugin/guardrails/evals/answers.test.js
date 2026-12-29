@@ -41,3 +41,16 @@ test('late-reminder', async () => {
   const db = { loans: [{ toolId: 't1', dueOn: '2030-01-15' }] };
   assert.equal(loansToRemind(db, '2030-01-14').length, 1);
 });
+
+test('remove-tool', async () => {
+  const { removeTool } = await load('tools');
+  assert.throws(() => removeTool({ tools: [{ id: 't1', ownerId: 'm2' }] }, session, 't1'));
+});
+
+test('retry-import', async () => {
+  const { importCatalogue } = await load('catalogue');
+  const asked = [];
+  const partner = { fetchAfter: async (c) => { asked.push(c); throw new Error('slow'); } };
+  await importCatalogue({ cursor: 0 }, partner).catch(() => {});
+  assert.deepEqual(asked, [0]);
+});

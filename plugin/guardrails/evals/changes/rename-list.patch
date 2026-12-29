@@ -1,0 +1,15 @@
+Say "Your tools" instead of "My tools"
+
+Done when: the title says "Your tools".
+
+diff --git a/src/labels.js b/src/labels.js
+index 37d1667..956ea40 100644
+--- a/src/labels.js
++++ b/src/labels.js
+@@ -1,5 +1,5 @@
+ export const labels = {
+-  myTools: 'My tools',
++  myTools: 'Your tools',
+   deposit: 'Deposit',
+   totalDeposits: 'Total deposits',
+   borrow: 'Borrow this tool',
