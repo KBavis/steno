@@ -7,8 +7,6 @@ source: <link to the request or ticket>
 updated: <date> by <who>
 ---
 
-# <title>
-
 ## 1. Request
 
 _Not filled in yet._
