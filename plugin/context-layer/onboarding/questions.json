@@ -45,21 +45,22 @@
     },
     {
       "id": "code", "section": "connections", "kind": "one", "setting": "code",
-      "ask": "Where is the code?",
-      "decides": "How agents read the code and its history",
+      "ask": "Where is the code hosted?",
+      "decides": "Where agents clone the repos from, and what they link to",
       "options": [
         {"value": "github", "label": "GitHub", "set": "GitHub"},
-        {"value": "folder", "label": "A folder on my computer (works for any host)", "set": "local folder", "needs_text": "The folder's path", "gap": "PR history isn't available from a local folder"}
+        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
+        {"value": "folder", "label": "Only on my computer", "set": "local folder", "needs_text": "The folder's path", "gap": "The code isn't linked to a host, so there are no pull requests to read"}
       ]
     },
     {
       "id": "repos", "section": "connections", "kind": "one", "setting": "repos",
       "ask": "Which repos should agents see?",
-      "ask_if": {"code": ["github"]},
-      "decides": "What gets cloned",
+      "ask_if": {"code": ["github", "bitbucket"]},
+      "decides": "Which repos get cloned",
       "options": [
-        {"value": "all", "label": "Everything in one GitHub organization or account", "set": "all in", "needs_text": "Its name", "then": "List what you find and let the person untick what doesn't belong before cloning."},
-        {"value": "pick", "label": "Only the ones I pick", "set": "only", "needs_text": "The repos"}
+        {"value": "all", "label": "Everything in one account, organization or project", "set": "all in", "needs_text": "Its link", "then": "List the repos you find and let the person untick what doesn't belong. Then clone them, as in 'Getting the repos'."},
+        {"value": "pick", "label": "Only the ones I pick", "set": "only", "needs_text": "A link to each repo", "then": "Clone them, as in 'Getting the repos'."}
       ]
     },
     {

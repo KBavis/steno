@@ -39,6 +39,18 @@ Repeat until it says `done`. If it says `stopped`, connect nothing. If the perso
 - **Something else** means Steno doesn't support it yet. Say so, and don't pretend to connect to it.
 - **Never save passwords, keys or personal data,** not even inside an answer. If the person pastes one, don't repeat it. Ask them to replace it.
 
+## Getting the repos
+
+Clone each repo into `repos/` in the organization folder, unless it's already there. Clone from the link the person gave, using the git sign-in already on their computer.
+
+1. **Find them.** For everything in one GitHub account, use `gh repo list <name> --limit 1000`. If you can't list a host's repos, ask for a link to each one.
+2. **Show the list first,** and wait for the person to agree to it.
+3. **Clone:** `git clone <link> "$STENO_ORG_DIR/repos/<name>"`. If the folder exists, check that `git remote get-url origin` matches the link, then run `git fetch`. Never overwrite or delete a folder that's there.
+4. **If one fails,** say which and why, add it to the gaps, and carry on with the rest. Never ask for a password or a token. Ask the person to sign in with their own tools instead.
+5. **If the person already has a repo elsewhere on their computer,** clone a separate copy anyway, so agents never disturb their work.
+
+Only read from these copies: don't commit or push from them. Record each repo's link in Architecture, and cite code by its link on the host, with the commit.
+
 ## The look step
 
 Read only what the answers allow, and only with read-only access. Draft entries for the four pillars with the `record` tool:

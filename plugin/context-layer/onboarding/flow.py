@@ -17,6 +17,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -88,6 +89,8 @@ def next_question(flow, answers):
 
 def check_answer(question, choices, text, answers):
     qid, kind = question["id"], question["kind"]
+    if re.search(r"://[^/\s]+@", text):
+        raise FlowError(f"{qid}: that link has a login in it. Use the plain link")
     if len(set(choices)) != len(choices):
         raise FlowError(f"{qid}: the same choice was given twice")
     if kind in ("draft", "step"):

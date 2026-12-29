@@ -40,7 +40,7 @@ class FlowTest(unittest.TestCase):
 
     BASE = {
         "may-read": (["anywhere"], ""), "off-limits": (["nothing-else"], ""),
-        "personal-data": (["no"], ""), "code": (["github"], ""), "repos": (["pick"], "shop"),
+        "personal-data": (["no"], ""), "code": (["github"], ""), "repos": (["pick"], "https://example.com/acme/shop"),
         "tickets": (["github-issues"], ""), "hosting": (["aws"], ""),
         "infrastructure-code": (["repo"], "shop-infra"), "aws-access": (["later"], ""),
         "database": (["code", "development"], ""), "docs": (["repos"], ""),
@@ -91,6 +91,23 @@ class FlowTest(unittest.TestCase):
                 self.say(qid, *choices)
         with self.assertRaises(f.FlowError):
             f.run(["answer", "tickets", "github-issues"])
+
+    def test_hosted_code_asks_which_repos_to_clone(self):
+        self.start()
+        for host in ("github", "bitbucket"):
+            self.assertEqual(self.say("code", host)["next"]["id"], "repos")
+        with self.assertRaises(f.FlowError):
+            self.say("repos", "pick")
+        self.say("repos", "pick", text="https://example.com/acme/shop")
+        self.assertIn("**repos:** only; https://example.com/acme/shop", self.settings())
+
+    def test_links_with_a_login_are_refused(self):
+        self.start()
+        self.say("code", "github")
+        for login in ("sam:secret", "secret"):
+            with self.assertRaises(f.FlowError):
+                self.say("repos", "pick", text=f"https://{login}@example.com/acme/shop")
+        self.assertNotIn("secret", self.settings())
 
     def test_choices_follow_the_tracker(self):
         self.start()
