@@ -14,6 +14,7 @@ the onboarding part of settings.md. Needs only Python 3.
   flow.py drop-system ID            remove a system and its findings
   flow.py redo ID_OR_SECTION [--system ID]
                                     clear one part so it's done again
+  flow.py view                      the whole setup in plain words, changing nothing
   flow.py status                    what's set, open, and missing
   flow.py check                     check questions.json itself
 
@@ -32,6 +33,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent / "tools"))
 START, END = "<!-- steno onboarding: start -->", "<!-- steno onboarding: end -->"
 KINDS = {"one", "many", "draft", "step", "find"}
 
@@ -367,6 +369,43 @@ def describe(question, flow, state):
     return shown
 
 
+def view(folder, flow, state):
+    """The whole setup as a page to read. It changes nothing."""
+    from store import PILLARS, Store
+
+    settings, _ = outcome(flow, state)
+    asked = {q["setting"] for q in flow["questions"] if q.get("setting")}
+
+    def lines(values):
+        return [f"- **{name.replace('-', ' ').capitalize()}:** {one_line(value)}" for name, value in values.items()]
+
+    page = ["# Your setup", "", "## What you told me", ""]
+    page += lines({k: v for k, v in settings[None].items() if k in asked}) or ["Nothing yet."]
+    page += ["", "## What I worked out", ""]
+    page += lines({k: v for k, v in settings[None].items() if k not in asked}) or ["Nothing yet."]
+    for system, info in state["systems"].items():
+        page += ["", f"## System: {one_line(info['name'])}", "", f"- **Repos:** {', '.join(info['repos'])}"]
+        page += lines(settings[system])
+
+    entries = [e["header"] for e in Store(folder).entries()]
+    confirmed = sum(e["status"] == "confirmed" for e in entries)
+    page += ["", "## What agents know", "",
+             f"{len(entries)} entries: {confirmed} confirmed by a person, {len(entries) - confirmed} still a guess."]
+    for pillar in PILLARS:
+        mine = [e for e in entries if e["pillar"] == pillar]
+        if mine:
+            page += ["", f"**{pillar.capitalize()}**", ""]
+            page += [f"- {e['title']} ({e['status']}, `{e['id']}`)" for e in mine]
+
+    gaps = folder / "gaps.md"
+    still = re.findall(r"^- \[ \] (G\d+: .*)$", gaps.read_text(encoding="utf-8"), re.M) if gaps.exists() else []
+    page += ["", "## What's still missing", ""] + ([f"- {g}" for g in still] or ["No open gaps."])
+    left = [q for q in ordered(flow) if (missing(flow, state) if q["kind"] == "find" else q["id"] not in state["answers"])]
+    if left:
+        page += ["", "## Setup steps left", ""] + [f"- **{q['id'].replace('-', ' ').capitalize()}:** decides {q['decides'][0].lower()}{q['decides'][1:]}" for q in left]
+    return "\n".join(page)
+
+
 def check_flow(flow):
     problems, sections = [], {s["id"] for s in flow["sections"]}
     order = [q["id"] for q in ordered(flow) + ordered(flow, "later")]
@@ -402,7 +441,7 @@ def check_flow(flow):
 
 def run(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "show", "answer", "found", "allow-merge", "drop-system", "redo", "status", "check"])
+    parser.add_argument("command", choices=["next", "show", "answer", "found", "allow-merge", "drop-system", "redo", "view", "status", "check"])
     parser.add_argument("id", nargs="?")
     parser.add_argument("choices", nargs="*")
     for option in ("--text", "--by", "--system"):
@@ -426,6 +465,8 @@ def run(argv):
 
     if args.command == "next":
         return describe(next_question(flow, state), flow, state)
+    if args.command == "view":
+        return view(folder, flow, state)
     if args.command == "status":
         settings, _ = outcome(flow, state)
         return {"settings": settings.pop(None), "systems": {
@@ -500,6 +541,7 @@ def run(argv):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        print(json.dumps(run(sys.argv[1:]), indent=2, ensure_ascii=False))
+        result = run(sys.argv[1:])
+        print(result if isinstance(result, str) else json.dumps(result, indent=2, ensure_ascii=False))
     except (FlowError, json.JSONDecodeError) as error:
         sys.exit(f"onboarding: {error}")

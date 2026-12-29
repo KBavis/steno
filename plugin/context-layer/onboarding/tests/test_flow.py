@@ -154,6 +154,34 @@ class FlowTest(unittest.TestCase):
             self.say("may-read", "some")
         self.assertEqual(self.say("may-read", "some", text="shop, own computer")["next"]["id"], "off-limits")
 
+    def test_view_shows_everything_and_changes_nothing(self):
+        self.assertIn("No open gaps.", f.run(["view"]))
+        self.assertEqual(list(self.dir.iterdir()), [])
+        self.start()
+        self.found(SHOP, self.everything("shop"))
+        (self.dir / "rules").mkdir()
+        for name, status in (("keep", "confirmed"), ("log", "guess")):
+            (self.dir / "rules" / f"{name}.md").write_text(
+                f"---\nid: rules/{name}\ntitle: {name}\nstatus: {status}\nsource: Sam\n---\n\nx\n", encoding="utf-8")
+        (self.dir / "gaps.md").write_text("# Gaps\n- [ ] G1: open one\n- [x] G2: closed one\n", encoding="utf-8")
+        before = {p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
+        page = f.run(["view"])
+        for part in ("Acme, sells garden tools", "## System: Shop", "shop-web, shop-api", "Not confirmed yet",
+                     "2 entries: 1 confirmed by a person, 1 still a guess", "log (guess, `rules/log`)",
+                     "G1: open one", "- **Picture:** decides"):
+            self.assertIn(part, page)
+        self.assertNotIn("closed one", page)
+        self.assertEqual({p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}, before)
+
+    def test_adding_a_repo_only_reopens_the_picture(self):
+        self.walk()
+        self.say("code", "github", text="https://example.com/acme, https://example.com/other/labels")
+        shop = {"shop": SHOP["shop"] | {"repos": ["shop-web", "shop-api", "labels"]}}
+        step = self.found(shop, [{"id": "connects-to", "system": "shop", "text": "a printer", "source": "labels"}])["next"]
+        self.assertEqual(step["id"], "picture")
+        self.assertTrue(self.say("picture", text="yes")["next"]["done"])
+        self.assertIn("- **repos:** shop-web, shop-api, labels", self.settings())
+
     def test_a_correction_is_checked_again(self):
         self.walk()
         step = self.found(findings=[{"id": "hosting", "system": "shop", "text": "a server", "source": "Sam"}])["next"]
