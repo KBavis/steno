@@ -42,7 +42,11 @@ bash "${CLAUDE_PLUGIN_ROOT}/agentic-sdlc/change/run-check.sh" <proof folder> <st
 
 ## 3. Finish
 
-Rate the change again now that the tests have run: a gap that matters can make it risky, which means the deeper check. Then call `finish_check`. It fails if this change causes a proven problem, or a promised result doesn't happen when the code runs, whatever the reason. Matching the plan's words isn't enough. Otherwise it passes. Without the four lines and what couldn't be tested, there can't be a pull request.
+Rate the change again now that the tests have run: a gap that matters can make it risky, which means the deeper check. Then call `finish_check`. It fails if this change causes a proven problem, or a promised result doesn't happen when the code runs, whatever the reason. Matching the plan's words isn't enough. Otherwise it passes.
+
+**Harmless flaws pass:** if every promise holds and a flaw can't do harm, the four topics included, pass the change and name the flaw in the `summary`. If you can't tell whether it could do harm, fail the change.
+
+Without the four lines and what couldn't be tested, there can't be a pull request.
 
 **Confidence:** `high` if every promised result was proven. `medium` if it was proven here, but something it depends on couldn't be seen, such as a screen kept elsewhere. `low` if a promised result, or one of the organization's worst things, hangs on something untested.
 
