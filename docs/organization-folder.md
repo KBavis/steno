@@ -11,7 +11,7 @@ Plain files are agreed. The location, the tools, and the layout are proposed.
 
 ## The tools
 
-One small MCP server, the standard way to give an agent tools, is the way in for agents. Onboarding is the exception: its script writes `onboarding.json` and its own part of `settings.md`.
+One small MCP server, the standard way to give an agent tools, is the way in for agents. Onboarding is the exception: its script, and the setup page it opens in the browser, write `onboarding.json` and its own part of `settings.md`.
 
 | Tool | What it does | Limit |
 |---|---|---|
@@ -21,7 +21,7 @@ One small MCP server, the standard way to give an agent tools, is the way in for
 | `gaps` | Lists, adds, and closes gaps | Closing one needs the entry that fills it |
 | `confirm` | Marks one or more entries as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
 
-Nine more tools move a change through its phases. See [Gates](../plugin/guardrails/gates/README.md).
+Three more keep the searchable [history](../plugin/context-layer/history/README.md): `sync`, `history` and `remember`. Nine more tools move a change through its phases. See [Gates](../plugin/guardrails/gates/README.md).
 
 Code, tickets, and cloud settings are read with their own tools, not through these. People can open and correct the files directly.
 

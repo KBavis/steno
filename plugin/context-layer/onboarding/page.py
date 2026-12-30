@@ -1,0 +1,128 @@
+"""The setup page: a small web page on the person's own computer, for onboarding and for looking things up later.
+
+It answers only this computer, and only with the key in the link it prints. It saves through flow.py, so the same rules hold.
+"""
+import json
+import secrets
+import sys
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import flow as f
+
+HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parents[1]
+sys.path += [str(PLUGIN / part) for part in ("guardrails/phases", "guardrails/classification", "context-layer/database", "context-layer/history")]
+
+
+def known(folder):
+    """The lists on the page, read from the database. Nothing here can be edited."""
+    if not (folder / "gates/steno.db").is_file():
+        return {}
+    import phases
+    from database import Database
+    from history import search
+
+    db = Database(folder / "gates/steno.db")
+    try:
+        rows = search(db, limit=200)["results"]
+        lists = {kind: [r for r in rows if r["kind"] == kind] for kind in ("project", "ticket", "pull request", "incident", "decision", "area")}
+        changes = []
+        for row in db.rows("SELECT id, title, closed, needs_you FROM changes ORDER BY id DESC LIMIT 100"):
+            last = db.rows("SELECT phase, result, commits FROM proof WHERE change_id = ? ORDER BY id DESC LIMIT 1", row["id"])
+            now = phases.current(db, row["id"], json.loads(last[0]["commits"])) if last and not row["closed"] else None
+            changes.append({"kind": "change", "id": row["id"], "title": row["title"], "phase": row["closed"] or now or "Request", "needs_you": row["needs_you"]})
+        return {"change": changes, **lists}
+    finally:
+        db.close()
+
+
+def state(folder):
+    flow = f.load_flow()
+    saved = f.load_state(folder, flow)
+    question, asked = f.next_question(flow, saved), f.ordered(flow)
+    left = [q for q in asked if q["kind"] not in ("find", "step") and q["id"] not in saved["answers"]]
+    settings, _ = f.outcome(flow, saved)
+    steps = []
+    for section in (s for s in flow["sections"] if s["when"] == "start"):
+        mine = [q for q in asked if q["section"] == section["id"]]
+        open_ = [q for q in mine if (f.missing(flow, saved) if q["kind"] == "find" else q["id"] not in saved["answers"])]
+        if mine:
+            steps.append({"title": section["title"], "state": "done" if not open_ else "now" if question in mine else "left", "of": len(mine), "left": len(open_)})
+    gaps = folder / "gaps.md"
+    return {
+        "steps": steps, "questions_left": len(left), "gaps": gaps.read_text(encoding="utf-8").count("- [ ]") if gaps.exists() else 0,
+        "turn": f.turn(flow, saved), "stopped": bool(f.stopped(flow, saved["answers"])), "question": f.describe(question, flow, saved) if question else None,
+        "suggestion": saved.get("suggestions", {}).get(question["id"]) if question else None, "correction": saved.get("notes", {}).get(question["id"]) if question else None,
+        "answers": [{"id": q["id"], "question": f.describe(q, flow, saved), "ask": q["ask"], "by": a["by"], "on": a["on"], "said": "; ".join([*(o["label"] for o in f.picked(q, a["choices"])), *([a["text"]] if a["text"] else [])]) or "I don't know"}
+                    for q in flow["questions"] for a in [saved["answers"].get(q["id"])] if a and q["kind"] != "step"],
+        "systems": [{"name": s["name"], "repos": s["repos"], "found": settings[i]} for i, s in saved["systems"].items()], "lists": known(folder)}
+
+
+def handler(folder, key):
+    class Page(BaseHTTPRequestHandler):
+        def reply(self, code, body, kind="application/json"):
+            body = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+            self.send_response(code)
+            for name, value in (("Content-Type", f"{kind}; charset=utf-8"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"),
+                                ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")):
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def allowed(self):
+            """Only this computer, by its own name, and only with the key. Another website can't guess it."""
+            here = self.headers.get("Host", "") in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}")
+            return here and secrets.compare_digest(self.headers.get("X-Steno-Key", "").encode(), key.encode())
+
+        def do_GET(self):
+            if self.path == "/":
+                return self.reply(200, (HERE / "page.html").read_bytes(), "text/html")
+            if self.path != "/state":
+                return self.reply(404, {"error": "Nothing here"})
+            self.answer(lambda: state(folder))
+
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > 100_000:
+                return self.reply(413, {"error": "That's too long"})
+            given = self.rfile.read(size)
+            if self.path not in ("/answer", "/correct"):
+                return self.reply(404, {"error": "Nothing here"})
+            self.answer(lambda: self.save(json.loads(given)))
+
+        def save(self, given):
+            choices, text = [str(c) for c in given.get("choices", [])], str(given.get("text", ""))
+            if any(c.startswith("-") for c in [str(given["id"]), *choices]):
+                raise f.FlowError("That isn't a choice")
+            f.run([self.path[1:], str(given["id"]), *choices, f"--text={text}", f"--by={given.get('by', '')}"], page=True)
+            return state(folder)
+
+        def answer(self, work):
+            if not self.allowed():
+                return self.reply(403, {"error": "Open the link Claude gave you again. This one is old or incomplete."})
+            try:
+                self.reply(200, work())
+            except (f.FlowError, ValueError, KeyError) as error:
+                self.reply(400, {"error": str(error)})
+            except Exception as error:  # The page has to say something, whatever broke.
+                self.reply(500, {"error": f"{type(error).__name__}: {error}"})
+
+        def log_message(self, *args):
+            pass
+    return Page
+
+
+def serve(folder, port=0, show=True):
+    key = secrets.token_urlsafe(24)
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler(folder, key))
+    link = f"http://127.0.0.1:{server.server_port}/#{key}"  # After the #, so it's never sent or logged.
+    print(f"The setup page is open at {link}\nIt works only on this computer, until this command stops.", flush=True)
+    if show:
+        webbrowser.open(link)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return "The setup page is closed."

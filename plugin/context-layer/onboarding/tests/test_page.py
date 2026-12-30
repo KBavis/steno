@@ -1,0 +1,99 @@
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(HERE), str(HERE.parent / "database"), str(HERE.parent / "history")]
+import flow as f
+import page
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name).resolve()
+        os.environ["STENO_ORG_DIR"] = temp.name
+        self.addCleanup(os.environ.pop, "STENO_ORG_DIR", None)
+        self.server = page.ThreadingHTTPServer(("127.0.0.1", 0), page.handler(self.dir, "secret"))
+        threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def call(self, path, body=None, **headers):
+        request = urllib.request.Request(f"http://127.0.0.1:{self.server.server_port}{path}", None if body is None else json.dumps(body).encode(), {"X-Steno-Key": "secret", **headers})
+        try:
+            with urllib.request.urlopen(request, timeout=10) as got:
+                return got.status, got.read().decode()
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.read().decode()
+
+    def say(self, qid, *choices, text="", path="/answer"):
+        code, said = self.call(path, {"id": qid, "choices": choices, "text": text, "by": "Sam"})
+        self.assertEqual(code, 200, said)
+        return json.loads(said)
+
+    def until_look(self):
+        for qid, choices, text in (("about", [], "Acme"), ("may-read", ["anywhere"], ""), ("off-limits", ["check-first"], ""), ("code", ["github"], "https://example.com/acme"),
+                                   ("connect", ["nothing"], ""), ("tickets", ["fizzy"], ""), ("ticket-key", ["letters"], ""), ("projects", ["steno"], ""), ("conversations", ["none"], ""),
+                                   ("targets", [], "99.9%"), ("limits-on-size", ["unknown"], ""), ("technology", [], "Elixir"), ("standards", [], "None"), ("approvals", [], "Sam")):
+            now = self.say(qid, *choices, text=text)
+        return now
+
+    def test_only_this_computer_with_the_key(self):
+        self.assertEqual(self.call("/")[0], 200)
+        for path, body, headers in (("/state", None, {"X-Steno-Key": "wrong"}), ("/state", None, {"X-Steno-Key": ""}), ("/state", None, {"Host": "evil.example"}),
+                                    ("/answer", {"id": "about", "text": "x", "by": "x"}, {"X-Steno-Key": "wrong"})):
+            self.assertEqual(self.call(path, body, **headers)[0], 403)
+        self.assertFalse((self.dir / "onboarding.json").exists())
+        self.assertEqual(self.call("/../flow.py")[0], 404)
+
+    def test_answers_follow_the_same_rules_and_reach_the_settings(self):
+        now = self.say("about", text="Acme --by Eve")
+        self.assertEqual((now["question"]["id"], now["turn"], now["steps"][0]["state"]), ("may-read", "person", "done"))
+        self.assertIn("- **organization:** Acme --by Eve", (self.dir / "settings.md").read_text(encoding="utf-8"))
+        for body, words in (({"id": "may-read", "choices": ["maybe"], "by": "Sam"}, "not a choice"), ({"id": "may-read", "choices": ["anywhere"]}, "who answered"),
+                            ({"id": "may-read", "choices": ["--draft"], "by": "Sam"}, "isn't a choice"), ({"choices": []}, "id")):
+            code, said = self.call("/answer", body)
+            self.assertEqual(code, 400)
+            self.assertIn(words, said)
+
+    def test_claude_gets_its_jobs_and_the_person_checks_the_draft(self):
+        self.assertEqual(self.until_look()["turn"], "claude")
+        job = f.run(["wait"])
+        self.assertEqual(({j["after"] for j in job["do_now"]}, job["next"]["id"]), ({"off-limits", "code", "tickets", "limits-on-size"}, "look"))
+        self.assertEqual(f.run(["wait"])["do_now"], [])  # Handed out once.
+        found = self.dir / "found.json"
+        findings = [{"id": i["id"], "unknown": "everywhere", **({"system": "shop"} if i.get("per") else {})} for i in f.load_flow()["findings"]]
+        found.write_text(json.dumps({"systems": {"shop": {"name": "Shop", "repos": ["shop"]}}, "findings": findings}), encoding="utf-8")
+        f.run(["found", str(found)])
+        self.assertEqual(json.loads(self.call("/state")[1])["turn"], "claude")
+        f.run(["suggest", "picture", "--text", "One shop."])
+        self.assertEqual(json.loads(self.call("/state")[1])["suggestion"]["text"], "One shop.")
+        self.assertEqual(self.say("picture", text="There are two shops", path="/correct")["turn"], "claude")
+        self.assertEqual(f.run(["wait"])["corrections"], {"picture": "There are two shops"})
+        f.run(["suggest", "picture", "--text", "Two shops."])
+        self.assertEqual(self.say("picture", text="Confirmed")["question"]["id"], "business")
+
+    def test_the_lists_come_from_the_database(self):
+        from database import Database
+        from history import remember
+        sys.path.append(str(HERE.parents[1] / "guardrails/phases"))
+        import phases
+        db = Database(self.dir / "gates/steno.db")
+        remember(db, "project", name="Speed")
+        phases.start(db, "Faster page", {"acme/shop": "faster"})
+        db.close()
+        lists = json.loads(self.call("/state")[1])["lists"]
+        self.assertEqual((lists["project"][0]["name"], lists["change"][0]["phase"]), ("Speed", "Request"))
+
+
+if __name__ == "__main__":
+    unittest.main()
