@@ -120,12 +120,10 @@ textarea, input[type='text'], input[type='search'] { width: 100%; padding: 11px 
 /* A darker edge and nothing more: no ring, no color. */
 textarea:focus, input[type='text']:focus, input[type='search']:focus { outline: none; border-color: var(--text-2); }
 textarea { display: block; min-height: 72px; resize: vertical; field-sizing: content; max-height: 50vh; }
-.name input { max-width: 320px; }
 .error { margin-top: 16px; color: var(--fail); font-size: 14px; }
 .ask footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 32px; }
 .ask footer .ghost:first-child { margin-left: -16px; }
 .space { flex: 1; }
-.who { margin-top: 20px; text-align: right; }
 .notice { display: grid; justify-items: center; gap: 10px; padding: 56px 40px; text-align: center; color: var(--text-2); }
 .notice > svg { color: var(--accent); }
 .notice > svg.good { color: var(--ok); }

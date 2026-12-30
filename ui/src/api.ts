@@ -28,7 +28,7 @@ export type State = {
   systems: { name: string; repos: string[]; found: Record<string, string>; connections: { from: string; to: string; what: string }[] }[]
   lists: Record<string, Row[] | undefined>
 }
-export type Reply = { id: string; choices?: string[]; text: string; by: string }
+export type Reply = { id: string; choices?: string[]; text: string }
 
 // The key comes after the # in the link. It moves into this tab's own storage, so the # is free for the pages.
 const given = window.location.hash.slice(1)

@@ -2,6 +2,7 @@
 
 It answers only this computer, and only with the key in the link it prints. It saves through flow.py, so the same rules hold.
 """
+import getpass
 import json
 import platform
 import secrets
@@ -65,7 +66,18 @@ def state(folder):
         "systems": [{"name": s["name"], "repos": s["repos"], "connections": s.get("connections", []), "found": settings[i]} for i, s in saved["systems"].items()], "lists": known(folder)}
 
 
+def who():
+    """Each answer keeps who gave it. The page runs on one person's computer, so their git name will do."""
+    try:
+        name = subprocess.run(["git", "config", "--global", "user.name"], capture_output=True, text=True, timeout=5).stdout.strip()
+        return name or getpass.getuser()
+    except (OSError, KeyError, ImportError, subprocess.SubprocessError):
+        return "the person at this computer"
+
+
 def handler(folder, key):
+    person = who()
+
     class Page(BaseHTTPRequestHandler):
         def reply(self, code, body, kind="application/json"):
             body = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
@@ -103,7 +115,7 @@ def handler(folder, key):
             choices, text = [str(c) for c in given.get("choices", [])], str(given.get("text", ""))
             if any(c.startswith("-") for c in [str(given["id"]), *choices]):
                 raise f.FlowError("That isn't a choice")
-            f.run([self.path[5:], str(given["id"]), *choices, f"--text={text}", f"--by={given.get('by', '')}"], page=True)
+            f.run([self.path[5:], str(given["id"]), *choices, f"--text={text}", f"--by={person}"], page=True)
             return state(folder)
 
         def answer(self, work):

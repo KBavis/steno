@@ -7,6 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE), str(HERE.parent / "database"), str(HERE.parent / "history")]
@@ -36,7 +37,7 @@ class PageTest(unittest.TestCase):
                 return error.code, error.read().decode()
 
     def say(self, qid, *choices, text="", path="/api/answer"):
-        code, said = self.call(path, {"id": qid, "choices": choices, "text": text, "by": "Sam"})
+        code, said = self.call(path, {"id": qid, "choices": choices, "text": text})
         self.assertEqual(code, 200, said)
         return json.loads(said)
 
@@ -50,7 +51,7 @@ class PageTest(unittest.TestCase):
     def test_only_this_computer_with_the_key(self):
         self.assertEqual(self.call("/")[0], 200)
         for path, body, headers in (("/api/state", None, {"X-Steno-Key": "wrong"}), ("/api/state", None, {"X-Steno-Key": ""}), ("/api/state", None, {"Host": "evil.example"}),
-                                    ("/api/answer", {"id": "about", "text": "x", "by": "x"}, {"X-Steno-Key": "wrong"})):
+                                    ("/api/answer", {"id": "about", "text": "x"}, {"X-Steno-Key": "wrong"})):
             self.assertEqual(self.call(path, body, **headers)[0], 403)
         self.assertFalse((self.dir / "onboarding.json").exists())
         self.assertEqual({self.call(path)[0] for path in ("/../flow.py", "/../README.md", "/%2e%2e/README.md", "//etc/passwd")}, {404})
@@ -63,11 +64,14 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("http", built + self.call("/index.css")[1])
 
     def test_answers_follow_the_same_rules_and_reach_the_settings(self):
+        with mock.patch.object(page.subprocess, "run", return_value=mock.Mock(stdout="Sam\n")):
+            self.server.RequestHandlerClass = page.handler(self.dir, "secret")
         now = self.say("about", text="Acme --by Eve")
+        self.assertEqual(now["answers"][0]["by"], "Sam")
         self.assertEqual((now["question"]["id"], now["turn"], now["steps"][0]["state"]), ("may-read", "person", "done"))
         self.assertIn("- **organization:** Acme --by Eve", (self.dir / "settings.md").read_text(encoding="utf-8"))
-        for body, words in (({"id": "may-read", "choices": ["maybe"], "by": "Sam"}, "not a choice"), ({"id": "may-read", "choices": ["anywhere"]}, "who answered"),
-                            ({"id": "may-read", "choices": ["--draft"], "by": "Sam"}, "isn't a choice"), ({"choices": []}, "id")):
+        for body, words in (({"id": "may-read", "choices": ["maybe"]}, "not a choice"), ({"id": "may-read", "choices": ["some"]}, "needs --text"),
+                            ({"id": "may-read", "choices": ["--draft"]}, "isn't a choice"), ({"choices": []}, "id")):
             code, said = self.call("/api/answer", body)
             self.assertEqual(code, 400)
             self.assertIn(words, said)

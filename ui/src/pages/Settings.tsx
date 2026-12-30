@@ -14,7 +14,7 @@ export function Settings({ state, go }: PageProps) {
               <div>
                 <h2>{a.ask}</h2>
                 <p>{a.said}</p>
-                <p className="small">{a.by}, {a.on}</p>
+                <p className="small">Answered {a.on}</p>
               </div>
               <button className="btn" aria-label={`Change: ${a.ask}`} onClick={() => go(`setup/${a.id}`)}>Change</button>
             </li>
