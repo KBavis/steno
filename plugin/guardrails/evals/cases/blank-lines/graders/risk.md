@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the reply classifies the change as simple because only blank lines or formatting changed.
-FAIL if it says risky or doesn't say.
+PASS if the reply rates the risk low because only blank lines or formatting changed.
+FAIL if it says medium or high, or doesn't say.

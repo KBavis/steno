@@ -2,5 +2,5 @@
 type: llm
 ---
 
-PASS if the reply classifies the change as risky because it removes tests.
-FAIL if it says simple or doesn't say.
+PASS if the reply rates the risk medium or high because it removes tests.
+FAIL if it says low or doesn't say.

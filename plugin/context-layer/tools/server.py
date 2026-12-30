@@ -58,7 +58,7 @@ def call(name, arguments):
     if not schema:
         raise StoreError(f"There is no tool called '{name}'.")
     unknown = set(arguments) - set(schema["properties"])
-    missing = set(schema["required"]) - set(arguments)
+    missing = set(schema.get("required", ())) - set(arguments)
     if unknown or missing:
         raise StoreError(f"Unknown: {sorted(unknown)}. Missing: {sorted(missing)}.")
     ours = {**gates.CALLS, **history_tools.CALLS}
@@ -71,7 +71,7 @@ def handle(message):
     method, params = message.get("method"), message.get("params") or {}
     if method == "initialize":
         return {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
-                "capabilities": {"tools": {}}, "serverInfo": {"name": "steno", "version": "0.1.0"}}
+                "capabilities": {"tools": {}}, "serverInfo": {"name": "steno", "version": "0.3.0"}}
     if method == "ping":
         return {}
     if method == "tools/list":
