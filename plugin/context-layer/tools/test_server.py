@@ -31,6 +31,13 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(missing["result"]["isError"])
         self.assertFalse(found["result"]["isError"])
 
+    def test_a_wrong_input_is_explained_by_every_tool(self):
+        sys.path.insert(0, str(HERE))
+        import server
+        for tool in server.TOOLS:
+            with self.assertRaisesRegex(server.StoreError, "Unknown: ..nonsense"):
+                server.call(tool["name"], {"nonsense": 1})
+
     def test_confirming_and_changing_settings_ask_the_person_first(self):
         def hook(tool, entry=None, **given):
             call = {"tool_name": f"mcp__plugin_steno_steno__{tool}",
