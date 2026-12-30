@@ -3,8 +3,11 @@
 It answers only this computer, and only with the key in the link it prints. It saves through flow.py, so the same rules hold.
 """
 import json
+import platform
 import secrets
+import subprocess
 import sys
+import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -114,13 +117,24 @@ def handler(folder, key):
     return Page
 
 
+def open_browser(link):
+    """The link is printed too, so it's fine if this doesn't work."""
+    try:
+        if "microsoft" in platform.release().lower():  # WSL, where the browser is on the Windows side
+            subprocess.run(["powershell.exe", "-NoProfile", "-Command", f"Start-Process '{link}'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        else:
+            webbrowser.open(link)
+    except (OSError, subprocess.SubprocessError, webbrowser.Error):
+        pass
+
+
 def serve(folder, port=0, show=True):
     key = secrets.token_urlsafe(24)
     server = ThreadingHTTPServer(("127.0.0.1", port), handler(folder, key))
     link = f"http://127.0.0.1:{server.server_port}/#{key}"  # After the #, so it's never sent or logged.
     print(f"The setup page is open at {link}\nIt works only on this computer, until this command stops.", flush=True)
     if show:
-        webbrowser.open(link)
+        threading.Thread(target=open_browser, args=(link,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

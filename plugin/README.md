@@ -2,10 +2,11 @@
 
 **First version, in progress.** Needs Claude Code 2.1.295 or later and Python 3.9 or later, and nothing else.
 
-1. Make a private folder for the organization, outside this repository.
-2. Set `STENO_ORG_DIR` to its full path, in the terminal you start Claude Code from.
-3. Start Claude Code with the plugin: `claude --plugin-dir <path to steno>/plugin`
-4. Set the organization up: `/steno:onboarding`. A page opens in your browser with the questions. Come back to it any time to see or change your answers, or to look through projects, incidents, decisions and open changes.
+1. From the folder you cloned Steno into, run `./setup.sh` once. It checks what Steno needs, makes a private folder for the organization (`~/steno-org`, or the one you name), and adds `steno` to your zsh or bash settings. On Windows, use WSL.
+2. Open a new terminal and type `steno`, from any folder. That starts Claude Code with the plugin.
+3. Set the organization up: `/steno:onboarding`. A page opens in your browser with the questions. Open it again any time with `steno page`, to see or change your answers, or to look through projects, incidents, decisions and open changes.
+
+`steno update` gets the newest version. Without the script, set `STENO_ORG_DIR` to a folder outside this repository and start `claude --plugin-dir <path to steno>/plugin`.
 
 Then ask for a change in plain words, from inside its repository:
 
