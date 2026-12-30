@@ -42,6 +42,8 @@ steno/
       documentation/      page updates and the one-minute note
       permissions/        what agents may and may not do
       evals/              tests of how well all of this works
+    ui/                   the built page, which needs no Node
+  ui/                     the page's source, in React
   docs/
 ```
 

@@ -16,6 +16,8 @@ import flow as f
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
+UI = PLUGIN / "ui"  # Built from ui/ at the top of the repository
+KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".txt": "text/plain"}
 sys.path += [str(PLUGIN / part) for part in ("guardrails/phases", "guardrails/classification", "context-layer/database", "context-layer/history")]
 
 
@@ -60,7 +62,7 @@ def state(folder):
         "suggestion": saved.get("suggestions", {}).get(question["id"]) if question else None, "correction": saved.get("notes", {}).get(question["id"]) if question else None,
         "answers": [{"id": q["id"], "question": f.describe(q, flow, saved), "ask": q["ask"], "by": a["by"], "on": a["on"], "said": "; ".join([*(o["label"] for o in f.picked(q, a["choices"])), *([a["text"]] if a["text"] else [])]) or "I don't know"}
                     for q in flow["questions"] for a in [saved["answers"].get(q["id"])] if a and q["kind"] != "step"],
-        "systems": [{"name": s["name"], "repos": s["repos"], "found": settings[i]} for i, s in saved["systems"].items()], "lists": known(folder)}
+        "systems": [{"name": s["name"], "repos": s["repos"], "connections": s.get("connections", []), "found": settings[i]} for i, s in saved["systems"].items()], "lists": known(folder)}
 
 
 def handler(folder, key):
@@ -69,7 +71,7 @@ def handler(folder, key):
             body = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
             self.send_response(code)
             for name, value in (("Content-Type", f"{kind}; charset=utf-8"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), ("Referrer-Policy", "no-referrer"),
-                                ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")):
+                                ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")):
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
@@ -80,18 +82,20 @@ def handler(folder, key):
             return here and secrets.compare_digest(self.headers.get("X-Steno-Key", "").encode(), key.encode())
 
         def do_GET(self):
-            if self.path == "/":
-                return self.reply(200, (HERE / "page.html").read_bytes(), "text/html")
-            if self.path != "/state":
+            if self.path == "/api/state":
+                return self.answer(lambda: state(folder))
+            files = {f"/{file.name}": file for file in UI.iterdir() if file.suffix in KINDS}  # Only these, whatever the path says.
+            file = files.get("/index.html" if self.path == "/" else self.path)
+            if not file:
                 return self.reply(404, {"error": "Nothing here"})
-            self.answer(lambda: state(folder))
+            self.reply(200, file.read_bytes(), KINDS[file.suffix])
 
         def do_POST(self):
             size = int(self.headers.get("Content-Length") or 0)
             if size > 100_000:
                 return self.reply(413, {"error": "That's too long"})
             given = self.rfile.read(size)
-            if self.path not in ("/answer", "/correct"):
+            if self.path not in ("/api/answer", "/api/correct"):
                 return self.reply(404, {"error": "Nothing here"})
             self.answer(lambda: self.save(json.loads(given)))
 
@@ -99,7 +103,7 @@ def handler(folder, key):
             choices, text = [str(c) for c in given.get("choices", [])], str(given.get("text", ""))
             if any(c.startswith("-") for c in [str(given["id"]), *choices]):
                 raise f.FlowError("That isn't a choice")
-            f.run([self.path[1:], str(given["id"]), *choices, f"--text={text}", f"--by={given.get('by', '')}"], page=True)
+            f.run([self.path[5:], str(given["id"]), *choices, f"--text={text}", f"--by={given.get('by', '')}"], page=True)
             return state(folder)
 
         def answer(self, work):

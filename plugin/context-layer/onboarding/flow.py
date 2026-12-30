@@ -300,7 +300,11 @@ def save_found(flow, state, data):
         if not info.get("name") or not info.get("repos") or not isinstance(info["repos"], list):
             raise FlowError(f"{name}: a system needs a name and a list of repos")
         no_login(" ".join(info["repos"]), name)
-        systems[name] = {"name": info["name"], "repos": info["repos"], "on": today}
+        lines = info.get("connections", [c for c in systems.get(name, {}).get("connections", []) if c["from"] in info["repos"]])
+        if not isinstance(lines, list) or not all(isinstance(c, dict) and set(c) == {"from", "to", "what"} and all(isinstance(v, str) and v.strip() for v in c.values()) and c["from"] in info["repos"] for c in lines):
+            raise FlowError(f'{name}: each connection is {{"from": one of its repos, "to": a repo or an outside service, "what": a few words}}')
+        no_login(" ".join(v for c in lines for v in c.values()), name)
+        systems[name] = {"name": info["name"], "repos": info["repos"], "on": today} | ({"connections": lines} if lines else {})
     if not systems:
         raise FlowError("Name at least one system")
     for item in data.get("findings", []):
