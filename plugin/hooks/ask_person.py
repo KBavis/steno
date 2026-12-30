@@ -32,6 +32,9 @@ if name.endswith("__agree"):
 elif name.endswith("__hand_over"):
     reason = "\n".join(["Steno: save this as your decision?", *(f"{label}: {' '.join(str(given.get(key) or 'not given').split())}" for label, key in (
         ("Change", "change"), ("Decision", "decision"), ("Your reason", "reason"), ("How closely you'd look", "call")))])
+elif name.endswith("__remember"):
+    if given.get("confirmed_by"):
+        reason = "\n".join(["Steno: is this right?", *(f"{key.replace('_', ' ').capitalize()}: {', '.join(value) if isinstance(value, list) else value}" for key, value in given.items())])
 elif name.endswith("__confirm") or given.get("id") in ("settings", "summary"):
     action = name.rsplit("__", 1)[-1]
     if len(entries) > 1:

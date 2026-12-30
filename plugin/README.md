@@ -16,8 +16,8 @@ Then ask for a change in plain words, from inside its repository:
 
 Ask "where do my changes stand?" at any time. [Gates](guardrails/gates/README.md) says what's enforced and what isn't.
 
-Claude Code has 14 tools. Five read and write plain Markdown files in that folder: `search`, `read`, `record`, `gaps`, and `confirm`. The other nine move a change through its [phases](guardrails/phases/README.md). It asks you before it builds a plan, saves your decision, confirms entries, or changes the settings or summary page. If the folder has a `summary.md`, every new session starts with it, so keep it to one page.
+Claude Code has 17 tools. Five read and write plain Markdown files in that folder: `search`, `read`, `record`, `gaps`, and `confirm`. Three keep the history: `sync` copies pull requests and issues from GitHub, `history` searches them, and `remember` adds projects, tickets from other tools, incidents, decisions and areas. The other nine move a change through its [phases](guardrails/phases/README.md). It asks you before it builds a plan, saves your decision, confirms entries, marks an area as checked, or changes the settings or summary page. If the folder has a `summary.md`, every new session starts with it, so keep it to one page.
 
 Some actions are blocked or need your approval. [Permissions](guardrails/permissions/README.md) lists them. Older versions of Claude Code let a call through when that check can't start.
 
-Run the tests from the top of the repository: `python3 -m unittest discover plugin/context-layer/tools`, and the same for `plugin/hooks`, `plugin/guardrails/gates`, `plugin/guardrails/phases`, `plugin/guardrails/classification`, `plugin/context-layer/database`, `plugin/guardrails/permissions`, and `plugin/context-layer/onboarding/tests`.
+Run the tests from the top of the repository: `python3 -m unittest discover plugin/context-layer/tools`, and the same for `plugin/hooks`, `plugin/guardrails/gates`, `plugin/guardrails/phases`, `plugin/guardrails/classification`, `plugin/context-layer/database`, `plugin/context-layer/history`, `plugin/guardrails/permissions`, and `plugin/context-layer/onboarding/tests`.

@@ -17,7 +17,7 @@ Save what they asked, in their own words, before you look into it. Tell them in 
 
 ## 2. Understand: `understand`
 
-Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time for this area, its rules and past incidents. A `guess` entry can make you more careful, never less. The tool adds what it knows about the files.
+Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` the notes and `history` one word at a time for this area, its rules, past incidents and decisions, and earlier work like this. If the repository was never copied into the history, or not lately, `sync` it. A `guess` entry can make you more careful, never less. The tool lists earlier and open work on exactly the same files. Anything that's only alike is yours to find.
 
 - **See the problem yourself** if you can. The request may name only part of it.
 - **Challenge the request** if it would break something, go against a rule or past decision, or repeat an incident. Cite where you saw it and recommend a way forward. A general "go ahead" doesn't settle a conflict the person wasn't told about. Don't invent one if there's none.
@@ -59,7 +59,7 @@ Push the branch and open the pull request, following the repository's template. 
 
 Then tell the person in a few lines, with the link. **They merge, never you.** Ask one question: what did they decide, and did it need a low, medium or high look? Don't mention Steno's rating before they answer. Save it with `hand_over`, then show them how it compares.
 
-If they send it back, go to step 4. When you learn how an earlier change went badly, record the incident. If the change made a note in Steno wrong, correct it.
+If they send it back, go to step 4. When something went wrong because of an earlier change, `remember` the incident, with its area. Do the same with a decision someone would later ask about. If the change made a note or the area map wrong, correct it.
 
 ## Where things stand
 

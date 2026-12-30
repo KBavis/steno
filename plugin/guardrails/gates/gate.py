@@ -13,7 +13,7 @@ from answers import READERS, deny  # noqa: E402
 from change import ROOT, Change, branch_of, git, name_of, top  # noqa: E402
 
 CHECKER = "steno:checker"
-OURS = ("guardrails/gates", "guardrails/phases", "guardrails/classification", "context-layer/tools", "context-layer/database")
+OURS = ("guardrails/gates", "guardrails/phases", "guardrails/classification", "context-layer/tools", "context-layer/database", "context-layer/history")
 PULL_REQUEST = re.compile(r"(^|/)(pulls|merge_requests)/?$")
 
 

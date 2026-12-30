@@ -42,7 +42,7 @@ def from_facts(facts, rules):
                 hits.append((group, kind, entry["file"], ""))
             elif kind not in rules["safe"]:
                 raise RuleError(f"No rule says what to do with '{kind}'.")
-        if not entry["areas"]:
+        if not any(area["confirmed_by"] for area in entry["areas"]):  # A guess can raise a rating, never lower it.
             hits.append(("raise", "unknown area", entry["file"], ""))
         hits += [("raise", "past incident", entry["file"], f"{area['name']}: {title}") for area in entry["areas"] for title in area["incidents"]]
     return hits
@@ -79,7 +79,7 @@ def decide(facts, answers=None, floor="low", rules=None):
     for rule, name, file, detail in sorted(found, key=lambda f: -RATINGS.index(f[0]["rating"])):
         reason = reasons.setdefault((name, detail), {"rule": name, "rating": rule["rating"], "why": rule["why"], "detail": detail, "files": []})
         reason["files"] += [file] if file else []
-    if floor == rating and all(r["rating"] != rating for r in reasons.values()):
+    if floor == rating != "low" and all(r["rating"] != rating for r in reasons.values()):
         reasons = {"floor": {"rule": "first rating", "rating": floor, "why": "The plan was rated this, and a rating only goes up", "detail": "", "files": []}, **reasons}
     return {"rating": rating, "person": LOOK[rating], "extra_testing": any(rule["testing"] for rule, *_ in found) or rating == "high",
             "could_merge_alone": rating == "low" and all(is_safe(entry, rules) for entry in facts), "reasons": list(reasons.values())}

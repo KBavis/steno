@@ -22,7 +22,7 @@ class ClassificationTest(unittest.TestCase):
         self.db = Database(Path(temp.name) / "steno.db")
         self.addCleanup(self.db.close)
         with self.db.writing() as link:
-            link.execute("INSERT INTO areas (name, worst) VALUES ('Pages', 'Someone sees a wrong price')")
+            link.execute("INSERT INTO areas (name, worst, confirmed_by) VALUES ('Pages', 'Someone sees a wrong price', 'Sam')")
             link.executemany("INSERT INTO area_files VALUES ('Pages', 'acme/shop', ?)", [("lib/",), ("package.json",)])
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.repo)], check=True)
         self.start = self.commit({"lib/page.py": "x = 1  # one\n", "lib/page.js": "let a = 1;\n", "tests/test_page.py": "assert 1\nassert 2\n",
@@ -60,6 +60,8 @@ class ClassificationTest(unittest.TestCase):
                 ({"lib/user_auth/login.js": "x"}, {"access"}),
                 ({"priv/repo/migrations/1_add.exs": "x"}, {"database"}),
                 ({"lib/page.js": "db.run('ALTER TABLE users ADD x')\n"}, {"database"}),
+                ({"lib/user.ex": '  schema "users" do\n    field :email, :string\n'}, {"database"}),
+                ({"lib/User.java": "  @Column(name = \"email\")\n"}, {"database"}),
                 ({"Dockerfile": "FROM x"}, {"infrastructure"}),
                 ({"package.json": '{\n  "dependencies": {\n    "left": "2.0.0"\n  }\n}\n'}, {"library update"}),
                 ({"package.json": '{\n  "dependencies": {\n    "left": "1.0.0",\n    "right": "1.0.0"\n  }\n}\n'}, {"new library"}),
@@ -102,6 +104,11 @@ class ClassificationTest(unittest.TestCase):
         self.assertEqual(decide.decide(self.look({"other/new.js": "x"}), NO)["reasons"][0]["rule"], "unknown area")
         self.reset()
         with self.db.writing() as link:
+            link.execute("UPDATE areas SET confirmed_by = ''")
+        self.assertEqual(decide.decide(self.look({"lib/page.js": "let a = 2;\n"}), NO)["reasons"][0]["rule"], "unknown area")
+        self.reset()
+        with self.db.writing() as link:
+            link.execute("UPDATE areas SET confirmed_by = 'Sam'")
             link.execute("INSERT INTO incidents (title, area) VALUES ('Prices were blank', 'Pages')")
         result = decide.decide(self.look({"lib/page.js": "let a = 2;\n"}), NO)
         self.assertEqual((result["rating"], result["extra_testing"], result["reasons"][0]["detail"]), ("medium", True, "Pages: Prices were blank"))

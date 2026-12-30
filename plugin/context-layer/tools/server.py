@@ -1,4 +1,4 @@
-"""The Steno MCP server, over stdio: five tools for the organization folder, and nine that move a change through its phases. Needs Python 3.9+ and nothing else."""
+"""The Steno MCP server, over stdio: five tools for the organization folder, three for its history, and nine that move a change through its phases. Needs Python 3.9+ and nothing else."""
 import json
 import os
 import sys
@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "guardrails/gates"))
 import tools as gates  # noqa: E402
+import history_tools  # noqa: E402
 from store import KINDS, PILLARS, Store, StoreError  # noqa: E402
 
 TEXT = {"type": "string"}
@@ -47,6 +48,7 @@ TOOLS = [
          {"id": TEXT, "ids": {"type": "array", "items": TEXT, "minItems": 1,
                               "description": "Several entries, approved together"},
           "by": {**TEXT, "description": "The person who checked them"}}, ["by"]),
+    *history_tools.TOOLS,
     *gates.TOOLS,
 ]
 
@@ -59,8 +61,9 @@ def call(name, arguments):
     missing = set(schema["required"]) - set(arguments)
     if unknown or missing:
         raise StoreError(f"Unknown: {sorted(unknown)}. Missing: {sorted(missing)}.")
-    if name in gates.CALLS:
-        return gates.CALLS[name](**arguments)
+    ours = {**gates.CALLS, **history_tools.CALLS}
+    if name in ours:
+        return ours[name](**arguments)
     return getattr(Store(os.environ.get("STENO_ORG_DIR")), name)(**arguments)
 
 

@@ -53,6 +53,59 @@ VERSIONS = [(
     "ALTER TABLE changes ADD COLUMN needs_you TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE changes ADD COLUMN pull_request INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE change_repositories ADD COLUMN path TEXT NOT NULL DEFAULT ''",
+), (
+    # History. Titles, links and files only: no descriptions, comments or diffs, which can hold personal data or code.
+    """CREATE TABLE projects (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        goal TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT '')""",
+    """CREATE TABLE tickets (
+        id INTEGER PRIMARY KEY,
+        source TEXT NOT NULL,
+        key TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        project_id INTEGER REFERENCES projects(id),
+        UNIQUE (source, key))""",
+    """CREATE TABLE pull_requests (
+        id INTEGER PRIMARY KEY,
+        repository TEXT NOT NULL,
+        number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        author TEXT NOT NULL DEFAULT '',
+        state TEXT NOT NULL CHECK (state IN ('open', 'merged', 'closed')),
+        opened TEXT NOT NULL DEFAULT '',
+        merged TEXT NOT NULL DEFAULT '',
+        updated TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        branch TEXT NOT NULL DEFAULT '',
+        commit_id TEXT NOT NULL DEFAULT '',
+        UNIQUE (repository, number))""",
+    """CREATE TABLE changed_files (
+        pull_request_id INTEGER NOT NULL REFERENCES pull_requests(id) ON DELETE CASCADE,
+        path TEXT NOT NULL,
+        added INTEGER NOT NULL DEFAULT 0,
+        removed INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (pull_request_id, path))""",
+    "CREATE INDEX changed_files_by_path ON changed_files (path)",
+    """CREATE TABLE ticket_links (
+        pull_request_id INTEGER NOT NULL REFERENCES pull_requests(id) ON DELETE CASCADE,
+        ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+        found_in TEXT NOT NULL,
+        confirmed_by TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (pull_request_id, ticket_id))""",
+    """CREATE TABLE decisions (
+        id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL,
+        why TEXT NOT NULL DEFAULT '',
+        happened TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        project_id INTEGER REFERENCES projects(id))""",
+    "ALTER TABLE changes ADD COLUMN ticket_id INTEGER REFERENCES tickets(id)",
 )]
 
 

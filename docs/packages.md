@@ -27,7 +27,8 @@ steno/
       lookup/             finding things, citing them, keeping them current
       onboarding/         setting up an organization, or one part of it again
       tools/              the tools that reach the organization folder
-      database/           the database: changes and their proof, the area map, incidents
+      database/           the database: changes and their proof, history, the area map
+      history/            finding earlier and open work, and copying it from GitHub
       connections/        read-only access to outside tools
       templates/          blank pages for the four pillars, settings, and projects
     agentic-sdlc/
