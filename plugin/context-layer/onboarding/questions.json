@@ -48,9 +48,9 @@
       "ask": "Where are your organization's repos?",
       "decides": "What agents clone, read and link to",
       "options": [
-        {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "then": "Get the repos, as in 'Getting the repos'."},
-        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "needs_text": "A link to the whole project, or to each repo", "then": "Get the repos, as in 'Getting the repos'.", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
-        {"value": "folder", "label": "Only on my computer", "set": "local folder", "needs_text": "The folder's path", "gap": "The code isn't linked to a host, so there are no pull requests to read"}
+        {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "each": "https://github.com/acme/shop", "then": "Get the repos, as in 'Getting the repos'."},
+        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "needs_text": "A link to the whole project, or to each repo", "each": "https://bitbucket.org/acme/shop", "then": "Get the repos, as in 'Getting the repos'.", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
+        {"value": "folder", "label": "Only on my computer", "set": "local folder", "needs_text": "The path of each repo's folder", "each": "~/projects/shop", "gap": "The code isn't linked to a host, so there are no pull requests to read"}
       ]
     },
     {
