@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, CircleCheck, CirclePause, LoaderCircle, L
 import { useState, type FormEvent } from 'react'
 import { api, type Question, type State } from '../api'
 import type { PageProps } from '../App'
-import { Rows } from '../parts/Rows'
+import { Rows, split } from '../parts/Rows'
 import { SystemMap } from '../parts/SystemMap'
 import { Text } from '../parts/Text'
 import { ICONS } from '../icons'
@@ -86,7 +86,9 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
   const [busy, setBusy] = useState(false)
 
   const needs = options.filter((o) => picked.includes(o.value) && o.needs_text).map((o) => o.needs_text)
-  const each = options.find((o) => picked.includes(o.value) && o.each)?.each // Several items, such as links: one field for each.
+  const rows = options.find((o) => picked.includes(o.value) && o.each) // Several items, such as links: one field for each.
+  const known = split(before?.text ?? '') // Saved before, so they may stay as they are.
+  const fits = (item: string) => !rows?.link || known.includes(item) || new RegExp(`^(?:${rows.link})$`).test(item)
   const label = needs.join('. ') || (options.length ? 'Note' : draft ? 'What’s wrong or missing?' : 'Your answer')
   const last = state.answers.filter((a) => state.steps.length && a.id !== q.id).at(-1)
 
@@ -108,6 +110,7 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
   const next = () => {
     if (options.length && !picked.length) return setError(q.kind === 'many' ? 'Pick at least one first.' : 'Pick an answer first.')
     if ((needs.length || !options.length) && !text.trim()) return setError(needs.length ? `Add this first: ${lower(needs.join('. '))}.` : 'Write your answer first, or say you don’t know.')
+    if (rows && !split(text).every(fits)) return setError('One of the links doesn’t fit. Change or remove it first.')
     return send('answer', picked, text)
   }
   const submit = (e?: FormEvent) => {
@@ -150,8 +153,8 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
         </div>
       )}
 
-      {each ? (
-        <Rows label={label} example={each} text={text} onChange={(t) => { setText(t); setError('') }} />
+      {rows ? (
+        <Rows key={rows.value} label={label} example={rows.each!} help={rows.link_help} fits={fits} text={text} onChange={(t) => { setText(t); setError('') }} />
       ) : open || needs.length > 0 || (text && !draft) ? (
         <label className="field">
           <span>{label}</span>

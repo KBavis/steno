@@ -48,8 +48,8 @@
       "ask": "Where are your organization's repos?",
       "decides": "What agents clone, read and link to",
       "options": [
-        {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "each": "https://github.com/acme/shop", "then": "Get the repos, as in 'Getting the repos'."},
-        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "needs_text": "A link to the whole project, or to each repo", "each": "https://bitbucket.org/acme/shop", "then": "Get the repos, as in 'Getting the repos'.", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
+        {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "each": "https://github.com/acme/shop", "link": "(https://(www\\.)?github\\.com/(orgs/[\\w-]+(/repositories)?|[\\w-]+(/[\\w.-]+)?)/?|(ssh://)?git@github\\.com[:/][\\w-]+/[\\w.-]+)", "link_help": "Use a GitHub link, such as https://github.com/acme/shop, or https://github.com/acme for all of its repos", "then": "Get the repos, as in 'Getting the repos'."},
+        {"value": "bitbucket", "label": "Bitbucket", "set": "Bitbucket", "needs_text": "A link to the whole project, or to each repo", "each": "https://bitbucket.org/acme/shop", "link": "(https://(www\\.)?bitbucket\\.org/([\\w-]+/workspace/projects/\\w+|[\\w-]+(/[\\w.-]+)?)/?|(ssh://)?git@bitbucket\\.org[:/][\\w-]+/[\\w.-]+)", "link_help": "Use a Bitbucket link, such as https://bitbucket.org/acme/shop, or https://bitbucket.org/acme for all of its repos", "then": "Get the repos, as in 'Getting the repos'.", "gap": "Pull requests on Bitbucket can't be read yet, only the code and its commits"},
         {"value": "folder", "label": "Only on my computer", "set": "local folder", "needs_text": "The path of each repo's folder", "each": "~/projects/shop", "gap": "The code isn't linked to a host, so there are no pull requests to read"}
       ]
     },

@@ -120,6 +120,8 @@ textarea, input[type='text'], input[type='search'] { width: 100%; padding: 11px 
 /* One field for each link */
 .row { position: relative; margin-bottom: 8px; }
 .row input { padding-right: 44px; }
+.row .error { margin: 6px 0 12px; }
+input[aria-invalid='true'] { border-color: var(--fail) !important; }
 .remove { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 7px; background: none; color: var(--muted); }
 .remove:hover { background: var(--surface-2); color: var(--text); }
 .add { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 14px; }

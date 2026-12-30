@@ -1,6 +1,6 @@
 /** What the page gets from page.py, and the two things it can send. */
 
-export type Option = { value: string; label: string; needs_text?: string; each?: string }
+export type Option = { value: string; label: string; needs_text?: string; each?: string; link?: string; link_help?: string }
 export type Saved = { choices: string[]; text: string; by: string; on: string }
 export type Question = {
   id: string
