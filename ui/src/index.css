@@ -117,6 +117,12 @@ td strong { font-weight: 600; }
 .field { display: block; margin-top: 24px; }
 .field > span { display: block; margin-bottom: 8px; color: var(--text-2); font-size: 14px; font-weight: 550; }
 textarea, input[type='text'], input[type='search'] { width: 100%; padding: 11px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); outline: none; transition: border-color 0.12s; }
+/* One field for each link */
+.row { position: relative; margin-bottom: 8px; }
+.row input { padding-right: 44px; }
+.remove { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 7px; background: none; color: var(--muted); }
+.remove:hover { background: var(--surface-2); color: var(--text); }
+.add { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 14px; }
 /* A darker edge and nothing more: no ring, no color. */
 textarea:focus, input[type='text']:focus, input[type='search']:focus { outline: none; border-color: var(--text-2); }
 textarea { display: block; min-height: 72px; resize: vertical; field-sizing: content; max-height: 50vh; }
