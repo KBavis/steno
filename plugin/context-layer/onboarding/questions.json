@@ -3,11 +3,12 @@
   "sections": [
     {"id": "organization", "title": "The organization", "when": "start"},
     {"id": "limits", "title": "Limits", "when": "start"},
-    {"id": "connections", "title": "Connections", "when": "start"},
-    {"id": "look", "title": "The agent looks and connects the dots", "when": "start"},
-    {"id": "review", "title": "The person checks", "when": "start"},
+    {"id": "connections", "title": "Configuration", "when": "start"},
+    {"id": "must-hold", "title": "Questions", "when": "start"},
+    {"id": "look", "title": "Research by Claude", "when": "start"},
+    {"id": "review", "title": "Verify", "when": "start"},
     {"id": "history", "title": "Past incidents", "when": "start"},
-    {"id": "finish", "title": "Summary and test", "when": "start"},
+    {"id": "finish", "title": "Try it", "when": "start"},
     {"id": "later", "title": "Can wait", "when": "later"}
   ],
   "questions": [
@@ -66,6 +67,81 @@
         {"value": "development-database", "label": "A development database with fake data", "set": "development database", "then": "Check that the data is fake and that it has no route to production."},
         {"value": "nothing", "label": "Nothing else for now", "set": "none"}
       ]
+    },
+    {
+      "id": "tickets", "section": "connections", "kind": "one", "setting": "tickets-from",
+      "ask": "Where do you track tickets?",
+      "decides": "Where Steno looks up why a change was made",
+      "guess": "Links in the last pull requests, and issues on the host",
+      "options": [
+        {"value": "github", "label": "GitHub Issues", "set": "github"},
+        {"value": "fizzy", "label": "Fizzy", "set": "fizzy", "then": "Steno can't copy Fizzy by itself yet. Look tickets up with the person's Fizzy connection, and save the ones that matter with remember."},
+        {"value": "steno", "label": "Nowhere. Let Steno keep a simple list", "set": "steno"},
+        {"value": "off", "label": "We don't use tickets", "set": "off", "then": "Say what's lost: only commit messages and pull requests will say why something was changed."}
+      ]
+    },
+    {
+      "id": "ticket-key", "section": "connections", "kind": "many", "setting": "ticket-pattern",
+      "ask": "How does a branch or pull request show which ticket it belongs to?",
+      "decides": "How changes are linked to tickets. Steno looks in the branch name, the title and the description",
+      "guess": "The last 20 branch names and pull requests on the host, if reading them is allowed",
+      "options": [
+        {"value": "hash", "label": "A number with #, such as #12", "set": "#(\\d+)\\b"},
+        {"value": "letters", "label": "Letters and a number, such as WEB-12", "set": "\\b([A-Z][A-Z0-9]+-\\d+)\\b"},
+        {"value": "branch-number", "label": "A branch that starts with the number, such as 12-fix-login", "set": "(?:^|/)(\\d+)-"},
+        {"value": "none", "label": "It doesn't", "set": null, "gap": "Nothing links a change to its ticket. Decide on a standard, such as the ticket's number in the branch name"}
+      ],
+      "unknown": "none",
+      "exclusive": ["none"]
+    },
+    {
+      "id": "projects", "section": "connections", "kind": "one", "setting": "projects-from",
+      "ask": "What groups tickets into a project? A project can be one ticket.",
+      "decides": "How Steno finds everything that was done towards one goal",
+      "options": [
+        {"value": "group", "label": "A group in the ticket tool, such as an epic, a parent ticket, a label or a board", "set": "ticket tool", "needs_text": "Which kind of group"},
+        {"value": "steno", "label": "Nothing yet. I'll tell Claude when one starts", "set": "steno"},
+        {"value": "off", "label": "We don't use projects", "set": "off", "then": "Say what's lost: past changes are still found, but not what they were part of."}
+      ]
+    },
+    {
+      "id": "conversations", "section": "connections", "kind": "one", "setting": "conversations",
+      "ask": "May Claude search any Slack channels for past decisions?",
+      "decides": "Whether 'we talked about it in Slack' can be looked up. Only the decision and a link are kept",
+      "options": [
+        {"value": "none", "label": "No", "set": "none"},
+        {"value": "channels", "label": "Yes, only the ones I name", "set": "Slack", "needs_text": "Which channels. Leave out any with customer information", "then": "It needs the person's own Slack connection in Claude. Search only these channels."}
+      ],
+      "unknown": "none"
+    },
+    {
+      "id": "targets", "section": "must-hold", "kind": "draft", "setting": "targets",
+      "ask": "How reliable and how fast must your systems be?",
+      "decides": "When a change is blocked for being too slow or too risky for uptime",
+      "guess": "Nothing yet. Offer examples, such as 'up 99.9% of the time' or 'a page answers within a second'"
+    },
+    {
+      "id": "limits-on-size", "section": "must-hold", "kind": "draft", "setting": "limits",
+      "ask": "What limits do you have, such as cost, servers, or copies of the data?",
+      "decides": "What a plan may not ask for",
+      "guess": "Nothing yet. Offer examples, such as 'only these four clusters' or 'no more than two copies of the database'"
+    },
+    {
+      "id": "technology", "section": "must-hold", "kind": "draft", "setting": "technology",
+      "ask": "Which languages, databases and services are allowed?",
+      "decides": "What a change may be built with. Anything else needs your yes",
+      "guess": "The languages and services the repos use now, if reading them is allowed"
+    },
+    {
+      "id": "standards", "section": "must-hold", "kind": "draft", "setting": "standards",
+      "ask": "Which standards do you follow, or want to start: branch names, documentation, pull requests, code style?",
+      "decides": "What every change is expected to look like",
+      "guess": "What the last pull requests, templates and contributing pages show"
+    },
+    {
+      "id": "approvals", "section": "must-hold", "kind": "draft", "setting": "approvals",
+      "ask": "Who has to approve which kinds of change, and what proof must you keep, and for how long?",
+      "decides": "Who is asked, and what's saved"
     },
     {
       "id": "look", "section": "look", "kind": "find",
@@ -141,12 +217,6 @@
       ]
     },
     {
-      "id": "targets", "section": "later", "kind": "draft", "setting": "targets",
-      "when": "A change could slow something down or take it offline",
-      "ask": "What are the targets for uptime and speed?",
-      "decides": "When a change is blocked"
-    },
-    {
       "id": "past-projects", "section": "later", "kind": "draft",
       "when": "A change touches the same area as an old project",
       "ask": "Which past projects still matter here?",
@@ -180,6 +250,14 @@
       "look_in": "Automated checks, scripts, READMEs", "shown_in": "picture", "per": "system"
     },
     {
+      "id": "required-checks", "per": "system",
+      "what": "The exact commands that must run and pass on every change here, with '; ' between them, such as npm test; npm run lint",
+      "look_in": "The automated checks and scripts. Only commands that work on a clean copy, and that take minutes, not hours",
+      "shown_in": "picture",
+      "no_gap": true,
+      "exact": true
+    },
+    {
       "id": "merging-and-releasing",
       "what": "What makes a release go out",
       "look_in": "The deployment pipeline and what starts it. Choose 'person' only if a source shows the approval step", "shown_in": "picture", "per": "system",
@@ -205,20 +283,9 @@
       "exact": true
     },
     {
-      "id": "tickets",
-      "what": "Where work is tracked",
-      "look_in": "Issues on the host, links in PRs and commits, connected tools", "shown_in": "picture"
-    },
-    {
       "id": "docs",
       "what": "Where the written docs are",
       "look_in": "The repos and connected documents", "shown_in": "picture"
-    },
-    {
-      "id": "projects",
-      "what": "How a ticket or change shows which project it belongs to",
-      "look_in": "Parent issues, labels, milestones, tags, boards, branch names", "shown_in": "picture",
-      "careful": "named in the plan, confirmed by a person"
     },
     {
       "id": "outsiders",

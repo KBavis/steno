@@ -34,7 +34,10 @@ class FlowTest(unittest.TestCase):
 
     ANSWERS = {
         "about": ([], "Acme, sells garden tools"), "may-read": (["anywhere"], ""), "off-limits": (["nothing-else"], ""),
-        "code": (["github"], "https://example.com/acme"), "connect": (["aws"], ""), "which-rules": (["soc2"], ""),
+        "code": (["github"], "https://example.com/acme"), "connect": (["aws"], ""), "tickets": (["github"], ""),
+        "ticket-key": (["hash", "letters"], ""), "projects": (["steno"], ""), "conversations": (["none"], ""), "targets": ([], "Up 99.9% of the time"),
+        "limits-on-size": (["unknown"], ""), "technology": ([], "Only Elixir and Go"), "standards": ([], "Ticket number in the branch name"), "approvals": ([], "Sam, for the database"),
+        "which-rules": (["soc2"], ""),
     }
 
     def start(self):
@@ -66,7 +69,8 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(f.check_flow(f.load_flow()), [])
 
     def test_full_path(self):
-        self.assertEqual(self.walk(), ["about", "may-read", "off-limits", "code", "connect", "look",
+        self.assertEqual(self.walk(), ["about", "may-read", "off-limits", "code", "connect", "tickets", "ticket-key", "projects", "conversations",
+                                       "targets", "limits-on-size", "technology", "standards", "approvals", "look",
                                        "picture", "business", "which-rules", "summary", "test"])
         self.assertIn("- **hosting:** the hosting (from README.md)", self.settings())
         self.assertNotIn("Not confirmed", self.settings())
@@ -103,7 +107,7 @@ class FlowTest(unittest.TestCase):
         self.start()
         shown = self.found(SHOP, self.everything("shop"))["next"]
         self.assertIn("README.md. Not confirmed yet", shown["systems"]["shop"]["findings"]["hosting"])
-        self.assertEqual(set(shown["findings"]), {"blocked-files", "tickets", "docs", "projects", "outsiders"})
+        self.assertEqual(set(shown["findings"]), {"blocked-files", "docs", "outsiders"})
         self.assertIn("risky-areas", f.run(["show", "business"])["findings"])
 
     def test_unknown_takes_the_careful_choice_and_adds_a_gap(self):
@@ -123,7 +127,7 @@ class FlowTest(unittest.TestCase):
         before = (self.dir / "onboarding.json").read_text()
         good = {"id": "hosting", "system": "shop", "text": "AWS", "source": "infra"}
         for bad in ({"id": "nope"}, {"source": ""}, {"system": "stock"}, {"system": ""}, {"text": ""},
-                    {"unknown": "infra", "source": ""}, {"unknown": "infra", "choice": "person"}, {"id": "tickets"}, {"id": "merging-and-releasing"},
+                    {"unknown": "infra", "source": ""}, {"unknown": "infra", "choice": "person"}, {"id": "docs"}, {"id": "merging-and-releasing"},
                     {"source": "https://key@example.com/a"}):
             with self.assertRaises(f.FlowError, msg=bad):
                 self.found(SHOP, [good, good | bad])
@@ -199,6 +203,21 @@ class FlowTest(unittest.TestCase):
         f.run(["drop-system", "stock"])
         self.assertEqual(self.settings(), before)
 
+    def test_an_earlier_answer_is_kept_with_its_dates(self):
+        self.start()
+        self.say("tickets", "fizzy")
+        self.assertIn("- **tickets-from:** fizzy", self.settings())
+        kept = json.loads((self.dir / "onboarding.json").read_text(encoding="utf-8"))["history"]
+        self.assertEqual([(k["id"], k["choices"], bool(k["until"])) for k in kept], [("tickets", ["github"], True)])
+
+    def test_ticket_patterns_reach_the_script_that_uses_them(self):
+        self.start()
+        sys.path.append(str(Path(f.__file__).resolve().parents[2] / "guardrails/permissions"))
+        from settings import Settings
+        import re
+        found = [re.search(p, "Fix WEB-12 and #7")[1] for p in Settings().every("ticket-pattern")]
+        self.assertEqual(found, ["7", "WEB-12"])
+
     def test_redo(self):
         self.walk()
         self.found(STOCK, [x for x in self.everything("stock") if x.get("system")])
@@ -259,6 +278,10 @@ class FlowTest(unittest.TestCase):
             self.assertEqual(step["id"], "connect")
             self.assertIn("**code:** GitHub; https://example.com/acme/shop", self.settings())
             step = self.say("connect", "nothing")["next"]
+            self.assertEqual((step["id"], step["earlier_answer"]["choices"]), ("tickets", ["github-issues"]))
+            while step["id"] != "look":
+                choices, text = self.ANSWERS[step["id"]]
+                step = self.say(step["id"], *choices, text=text)["next"]
             self.assertEqual(step["earlier_answers"]["hosting"]["text"], "a server")
             self.assertEqual(bool(step["systems"]), "systems" in data)
 
