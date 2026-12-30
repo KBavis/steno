@@ -6,6 +6,15 @@ The goal is to move much faster with agents without losing code quality, or peop
 
 > **Status:** the first version is being built, in [`plugin/`](plugin/README.md). Steno started as an engine that mapped Java repositories into a graph. That version is kept on the [`archive/architecture-engine`](https://github.com/KBavis/steno/tree/archive/architecture-engine) branch.
 
+## Start
+
+```
+git clone https://github.com/KBavis/steno && cd steno
+./setup.sh
+```
+
+Then open a new terminal, type `steno` in any folder, and set it up with `/steno:onboarding`. More in [the plugin's page](plugin/README.md).
+
 ## The layers
 
 Each layer rests on the one below it.

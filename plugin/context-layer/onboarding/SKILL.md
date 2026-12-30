@@ -21,7 +21,7 @@ If that path wasn't filled in, use the `flow.py` next to this file. Below, `flow
 
 ## Before you start
 
-- `STENO_ORG_DIR` must point to the organization's private folder, outside the Steno repository. If it isn't set, ask the person where the folder should be.
+- `STENO_ORG_DIR` must point to the organization's private folder, outside the Steno repository. If it isn't set, ask the person to run `setup.sh` from Steno's folder, which makes the folder and sets it.
 - If someone asks you to prepare the setup for a person who isn't here, see "Preparing it for someone".
 - The first question is what the organization is called and what it does. Connect and read nothing until the **limits** after it are answered.
 
