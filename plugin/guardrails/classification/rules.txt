@@ -1,0 +1,29 @@
+# The rules that rate a change. decide.py runs this file, and a person can read it.
+# Columns have two or more spaces between them. Several can apply, and the highest rating wins.
+#
+# danger  a script spotted it in the change
+# raise   something known about the place, or a sign worth a look
+# safe    only when every changed file is one of these can it ever merge alone
+# ask     the reviewer answers yes, no or unsure. Unsure counts as yes
+
+danger  access           high    extra testing  It can change who gets in, or what they can see or do
+danger  database         high    extra testing  It changes the structure of the database
+danger  new library      high    extra testing  It brings in outside code
+danger  infrastructure   high    extra testing  It changes how the system is built, released or run
+danger  listed file      high    extra testing  The organization put this file on its risky list
+
+raise   past incident    medium  extra testing  Something went wrong here before
+raise   removed test     medium  extra testing  A test was removed or changed, so less may be caught
+raise   library update   medium  -              Outside code changed
+raise   logging          medium  -              An alert may depend on it, or it may log personal data
+raise   unknown area     medium  -              The file isn't on the area map
+
+safe    formatting       low     -              The program is the same before and after
+safe    added tests      low     -              Test files only gained lines
+safe    documentation    low     -              Only pages for people changed
+
+ask     worst outcome    high    extra testing  Could it cause one of the organization's worst outcomes?
+ask     damage remains   medium  extra testing  If the old code came back, would damage remain?
+ask     goes unnoticed   medium  extra testing  Could it go wrong without anyone noticing soon?
+ask     users notice     medium  -              Will users notice it?
+ask     untested         medium  -              Is anything that matters untested?

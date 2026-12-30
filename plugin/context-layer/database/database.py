@@ -27,6 +27,27 @@ VERSIONS = [(
     # Proof is a history. A correction is a new row, so nothing can be quietly rewritten.
     "CREATE TRIGGER proof_stays BEFORE UPDATE ON proof BEGIN SELECT RAISE(ABORT, 'saved proof is never changed'); END",
     "CREATE TRIGGER proof_kept BEFORE DELETE ON proof BEGIN SELECT RAISE(ABORT, 'saved proof is never deleted'); END",
+), (
+    # Which files belong to which part of the business, and the worst that could happen there.
+    """CREATE TABLE areas (
+        name TEXT PRIMARY KEY,
+        worst TEXT NOT NULL DEFAULT '',
+        relied_on_by TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT '',
+        confirmed_by TEXT NOT NULL DEFAULT '')""",
+    """CREATE TABLE area_files (
+        area TEXT NOT NULL REFERENCES areas(name) ON DELETE CASCADE ON UPDATE CASCADE,
+        repository TEXT NOT NULL,
+        pattern TEXT NOT NULL,
+        PRIMARY KEY (area, repository, pattern))""",
+    """CREATE TABLE incidents (
+        id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL,
+        happened TEXT NOT NULL DEFAULT '',
+        cause TEXT NOT NULL DEFAULT '',
+        fix TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        area TEXT REFERENCES areas(name) ON DELETE SET NULL ON UPDATE CASCADE)""",
 )]
 
 
