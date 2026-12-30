@@ -13,7 +13,7 @@ Each phase has a Steno tool. How you do the work is up to you. If a gate or a to
 
 ## 1. Request: `request`
 
-Save what they asked, in their own words, before you look into it. Tell them in a line what you understood, so a misunderstanding shows early.
+Save what they asked, in their own words, before you look into it. Tell them in a line what you understood, so a misunderstanding shows early. If the tool lists changes that already wait for them, say so first.
 
 ## 2. Understand: `understand`
 
@@ -30,7 +30,7 @@ When nothing is open, ask for their yes. That prompt is the playback, so don't w
 
 ## 4. Build: `built`
 
-Work on the change's branch, in the repository's own style. Build what was agreed and nothing more. Write the tests the repository would expect, and update pages the change makes wrong. Then commit and call `built`.
+Work on the change's branch, in the repository's own style. Build what was agreed and nothing more. Write the tests the repository would expect, and update pages the change makes wrong. Note which of Steno's own notes it makes wrong too, and correct them at hand over. Then commit and call `built`.
 
 Stop and ask if:
 
@@ -59,7 +59,7 @@ Push the branch and open the pull request, following the repository's template. 
 
 Then tell the person in a few lines, with the link. **They merge, never you.** Ask one question: what did they decide, and did it need a low, medium or high look? Don't mention Steno's rating before they answer. Save it with `hand_over`, then show them how it compares.
 
-If they send it back, go to step 4. When something went wrong because of an earlier change, `remember` the incident, with its area. Do the same with a decision someone would later ask about. If the change made a note or the area map wrong, correct it.
+If they send it back, go to step 4. When something went wrong because of an earlier change, `remember` the incident, with its area. Do the same with a decision someone would later ask about. Correct every note the change made wrong with `record`, and the area map with `remember`. They're guesses again until the person confirms them. If the change isn't merged, leave the notes alone.
 
 ## Where things stand
 

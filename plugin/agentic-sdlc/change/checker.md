@@ -21,7 +21,10 @@ Then read the diff.
 | **Works** | Proof of each promised result. The project's checks already ran, so repeat one only if you doubt it. Load or start the part that changed, even if no test covers it. If you can't, it's untested | Real attempts to break it, saved as steps that start with `break`: bad input, limits, the same thing twice, failures halfway, the wrong person |
 | **Correctness, privacy, security, reliability, performance, clean code** | One line on each, always: what you considered, and why it does or doesn't apply | A full look at each, tested or measured where it matters |
 | **Reach** | Does anything else use what changed, here or in another repository? Did the plan name it? | The same, and what `search` knows about those parts |
+| **Pages and notes** | Do the repository's pages still match what it does now? One that this change made wrong is a flaw | The same, and Steno's notes. Name each one it makes wrong in the `summary` |
 | **Undo** | Would the way to undo it work? | Try it: run the old code on data the new code saved |
+
+**Performance:** breaking a limit in the organization's `targets` or `limits` settings fails the change. A smaller slowdown is only noted.
 
 Fit the effort to the change. For most, prove what was promised, read the finished change once, and stop. That takes minutes. Only a named risk adds more.
 
