@@ -1,7 +1,7 @@
 {
   "about": "The main version of the onboarding flow. 'questions' are asked, in this order. 'findings' are never asked: the agent works them out at the look step, and the person checks them all at the question named in shown_in. To move a question, change its section. A section with when=later is asked the first time a change needs it.",
   "sections": [
-    {"id": "organization", "title": "The organization", "when": "start"},
+    {"id": "organization", "title": "Your organization", "when": "start"},
     {"id": "limits", "title": "Limits", "when": "start"},
     {"id": "connections", "title": "Configuration", "when": "start"},
     {"id": "must-hold", "title": "Questions", "when": "start"},
@@ -14,13 +14,13 @@
   "questions": [
     {
       "id": "about", "section": "organization", "kind": "draft", "setting": "organization",
-      "ask": "What's the organization called, and what does it do? A sentence or two is enough.",
+      "ask": "What's your organization called, and what does it do? A sentence or two is enough.",
       "decides": "What agents look for in everything they read next",
       "guess": "Nothing yet, and read nothing yet. Just ask"
     },
     {
       "id": "may-read", "section": "limits", "kind": "one", "setting": "runs-in",
-      "ask": "May Claude read this organization's code, tickets and docs?",
+      "ask": "May Claude read your organization's code, tickets and docs?",
       "decides": "Whether to go ahead, and where agents may run",
       "unknown": "stop",
       "options": [
@@ -45,7 +45,7 @@
     },
     {
       "id": "code", "section": "connections", "kind": "one", "setting": "code",
-      "ask": "Where are the organization's repos?",
+      "ask": "Where are your organization's repos?",
       "decides": "What agents clone, read and link to",
       "options": [
         {"value": "github", "label": "GitHub", "set": "GitHub", "needs_text": "A link to the whole account or organization, or to each repo", "then": "Get the repos, as in 'Getting the repos'."},
@@ -55,7 +55,7 @@
     },
     {
       "id": "connect", "section": "connections", "kind": "many", "setting": "connections",
-      "ask": "What else can I read, besides the repos?",
+      "ask": "What else can Claude read, besides your repos?",
       "decides": "What the agent can work out by itself, instead of asking you",
       "guess": "Skim only READMEs, setup code and file names first, for a few minutes, and suggest what they point to, such as AWS setup code or links to a tracker. The real reading comes at the look step. GitHub Issues come with the repos, unless tickets are off limits",
       "exclusive": ["nothing"],
@@ -82,7 +82,7 @@
     },
     {
       "id": "ticket-key", "section": "connections", "kind": "many", "setting": "ticket-pattern",
-      "ask": "How does a branch or pull request show which ticket it belongs to?",
+      "ask": "How do your branches or pull requests show which ticket they belong to?",
       "decides": "How changes are linked to tickets. Steno looks in the branch name, the title and the description",
       "guess": "The last 20 branch names and pull requests on the host, if reading them is allowed",
       "options": [
@@ -96,7 +96,7 @@
     },
     {
       "id": "projects", "section": "connections", "kind": "one", "setting": "projects-from",
-      "ask": "What groups tickets into a project? A project can be one ticket.",
+      "ask": "What groups your tickets into a project? A project can be one ticket.",
       "decides": "How Steno finds everything that was done towards one goal",
       "options": [
         {"value": "group", "label": "A group in the ticket tool, such as an epic, a parent ticket, a label or a board", "set": "ticket tool", "needs_text": "Which kind of group"},
@@ -106,7 +106,7 @@
     },
     {
       "id": "conversations", "section": "connections", "kind": "one", "setting": "conversations",
-      "ask": "May Claude search any Slack channels for past decisions?",
+      "ask": "May Claude search any of your Slack channels for past decisions?",
       "decides": "Whether 'we talked about it in Slack' can be looked up. Only the decision and a link are kept",
       "options": [
         {"value": "none", "label": "No", "set": "none"},
@@ -128,7 +128,7 @@
     },
     {
       "id": "technology", "section": "must-hold", "kind": "draft", "setting": "technology",
-      "ask": "Which languages, databases and services are allowed?",
+      "ask": "Which languages, databases and services do you allow?",
       "decides": "What a change may be built with. Anything else needs your yes",
       "guess": "The languages and services the repos use now, if reading them is allowed"
     },
@@ -156,7 +156,7 @@
     },
     {
       "id": "business", "section": "review", "kind": "draft",
-      "ask": "This is how I understand the business, and what would hurt most if it broke. What's wrong or missing?",
+      "ask": "This is how I understand your business, and what would hurt most if it broke. What's wrong or missing?",
       "decides": "The Domain pillar, and which areas get a closer look",
       "guess": "The docs, the public website, the screens and the names used in the code",
       "outline": [
@@ -198,7 +198,7 @@
     {
       "id": "incidents", "section": "later", "kind": "one", "setting": "incidents",
       "when": "The first bug fix or incident",
-      "ask": "Were past incidents tracked?",
+      "ask": "Do you keep track of past incidents?",
       "decides": "Whether to link to a list or start one",
       "options": [
         {"value": "written", "label": "Yes, in a tool or document", "set": "linked", "needs_text": "Where"},

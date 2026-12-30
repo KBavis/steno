@@ -5,7 +5,6 @@ import type { PageProps } from '../App'
 import { SystemMap } from '../parts/SystemMap'
 import { Text } from '../parts/Text'
 import { ICONS } from '../icons'
-import { useSaved } from '../saved'
 
 export function Setup({ state, update, editing, go }: PageProps) {
   const changing = state.answers.find((a) => a.id === editing)?.question
@@ -79,8 +78,6 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
   const before = changing ? q.current_answer : q.earlier_answer
   const options = q.options?.length ? [...q.options, { value: 'other', label: 'Something else', needs_text: 'What it is' }] : []
   const draft = !options.length && suggestion // Claude wrote something, and the person checks it.
-  const [name, setName] = useSaved('name', '')
-  const [askName, setAskName] = useState(!name)
   const [picked, setPicked] = useState<string[]>((before?.choices ?? suggestion?.choices ?? []).filter((c) => c !== 'unknown'))
   const [text, setText] = useState(before?.text ?? '')
   const [open, setOpen] = useState(!options.length && !draft)
@@ -97,15 +94,9 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
   }
 
   async function send(how: 'answer' | 'correct', choices: string[], words: string) {
-    if (!name.trim()) {
-      setAskName(true)
-      setError('Add your name first, so it’s clear who decided.')
-      return
-    }
     setBusy(true)
     try {
-      update(await api[how]({ id: q.id, choices, text: words, by: name.trim() }))
-      setAskName(false)
+      update(await api[how]({ id: q.id, choices, text: words }))
       if (changing) go('settings')
     } catch (e) {
       setError((e as Error).message)
@@ -170,12 +161,6 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
         )
       )}
 
-      {askName && (
-        <label className="field name">
-          <span>Your name, saved with each answer</span>
-          <input type="text" id="who" value={name} autoComplete="name" onChange={(e) => { setName(e.target.value); setError('') }} />
-        </label>
-      )}
       {error && <p className="error" role="alert">{error}</p>}
 
       <footer>
@@ -199,11 +184,6 @@ function Ask({ question: q, state, update, go, changing }: AskProps) {
           {!changing && (draft && !open ? <Check size={16} /> : <ArrowRight size={16} />)}
         </button>
       </footer>
-      {!askName && (
-        <p className="small who">
-          Answering as {name}. <button type="button" className="link" onClick={() => setAskName(true)}>Change</button>
-        </p>
-      )}
     </form>
   )
 }
