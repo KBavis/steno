@@ -9,7 +9,7 @@ How Steno learns about a whole organization, not one repository. **A first versi
 
 ## How it runs
 
-Run `/steno:onboarding`. It asks one question at a time and can be stopped and picked up again.
+Run `/steno:onboarding`. It asks one question at a time and can be stopped and picked up again. On your own computer the questions open as a page in the browser, with what's done and what's left. That page works only on that computer. In a cloud thread, Claude asks them in the chat.
 
 1. **Organization:** what it's called and what it does.
 2. **Limits:** what Claude may read, and what's always off limits. Nothing is connected or read before this.

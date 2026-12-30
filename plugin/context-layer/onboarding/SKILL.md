@@ -34,6 +34,22 @@ If that path wasn't filled in, use the `flow.py` next to this file. Below, `flow
 
 Repeat until it says `done`. If it says `stopped`, connect nothing. If the person wasn't sure, offer to draft a short message to whoever can decide.
 
+## The setup page
+
+When Claude Code runs on the person's own computer, use the page for this instead of asking in the chat:
+
+1. Run `flow.py page` in the background. It opens their browser and prints a link. Give them the link too, because the browser doesn't always open. It works only on that computer.
+2. Run `flow.py wait` with a time limit of 10 minutes. It returns when there's something for you:
+   - **`do_now` and `add_gaps`:** do these for each answer the person gave.
+   - **`turn` is `claude`:** do `next`. For `look` and `step`, do the work and save it. For a draft, run `flow.py suggest <id> --text "<your draft>"`, and the person checks it on the page.
+   - **`corrections`:** what the person said is wrong with a draft. Fix the entries or findings, then suggest it again.
+   - **`turn` is `person`:** nothing yet. Wait again, up to three times in a row, then end your turn and say you'll go on when they write.
+3. Repeat until `turn` is `done`.
+
+When you already know the likely answer to a question, put it on the page with `suggest`, its choices and where you found it. The person still answers. When they press "Looks right" on a draft, confirm its entries with `confirm`, as in "Confirm a screen at a time".
+
+In a cloud thread, or if the page doesn't open, use the loop above in the chat. Both save the same answers, so the person can switch at any time. If they ask to look at projects, incidents, decisions, areas or open changes, the page's "What Steno knows" tab lists them.
+
 ## How to ask
 
 - **One question at a time,** in plain words, with one short line on what the answer decides.
@@ -179,7 +195,7 @@ When it's done, `next` lists `ask_later`: questions with no answer yet, each wit
 
 ## Seeing the setup
 
-When the person asks to see their setup, run `flow.py view` and show them the page it prints. It has their answers, each system and its repos, every entry with whether it's confirmed or a guess, and what's still missing. It changes nothing, so ask nothing first. If it's long, start with the systems and what's missing, and offer the rest.
+When the person asks to see their setup, open the setup page if you can, which has a Settings tab. Otherwise run `flow.py view` and show them what it prints. It has their answers, each system and its repos, every entry with whether it's confirmed or a guess, and what's still missing. It changes nothing, so ask nothing first. If it's long, start with the systems and what's missing, and offer the rest.
 
 End with one line: they can say what changed in their own words, such as "add a repository" or "we moved to another tracker".
 
@@ -213,7 +229,7 @@ After changing a connection, look at that source again and update its findings a
 
 - `summary.md`: the one page every session loads.
 - `settings.md`: only the part between the onboarding markers. The organization's settings come first, then a part for each system. Findings say where they came from, and whether a person has checked them. Links to a file are shortened to `repo/path@version`. Anything else in that file stays as it is.
-- `onboarding.json`: each answer with who gave it and when, and each finding with its full source.
+- `onboarding.json`: each answer with who gave it and when, your drafts for the setup page, and each finding with its full source.
 
 If a setting is missing, take the careful reading: don't connect, and only a person merges.
 

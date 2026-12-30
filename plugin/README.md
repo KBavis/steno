@@ -5,7 +5,7 @@
 1. Make a private folder for the organization, outside this repository.
 2. Set `STENO_ORG_DIR` to its full path, in the terminal you start Claude Code from.
 3. Start Claude Code with the plugin: `claude --plugin-dir <path to steno>/plugin`
-4. Set the organization up: `/steno:onboarding`
+4. Set the organization up: `/steno:onboarding`. A page opens in your browser with the questions. Come back to it any time to see or change your answers, or to look through projects, incidents, decisions and open changes.
 
 Then ask for a change in plain words, from inside its repository:
 

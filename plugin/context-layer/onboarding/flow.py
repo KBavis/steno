@@ -16,6 +16,10 @@ the onboarding part of settings.md. Needs only Python 3.
                                     clear one part so it's done again
   flow.py view                      the whole setup in plain words, changing nothing
   flow.py status                    what's set, open, and missing
+  flow.py page                      open the setup page in the person's browser, and keep it running
+  flow.py suggest ID [CHOICE ...] --text TEXT
+                                    show your draft for a question on the page
+  flow.py wait                      with the page open: wait until there's something for you to do
   flow.py check                     check questions.json itself
 
 Every question also accepts the choices "other" (with --text) and "unknown".
@@ -30,6 +34,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -278,6 +283,7 @@ def save(folder, flow, state):
 
 def reopen(state, qid):
     """What this question showed has changed, so the person has to check it again."""
+    state.get("suggestions", {}).pop(qid, None)  # Drafted before this changed.
     if qid in state["answers"]:
         state["earlier"][qid] = state["answers"].pop(qid)
 
@@ -336,6 +342,38 @@ def save_found(flow, state, data):
     state["systems"] = systems
     state["findings"].update(new)
     return list(new)
+
+
+def turn(flow, state):
+    """Whose turn it is while the page is open: 'claude', 'person', or 'done'."""
+    question = next_question(flow, state)
+    if not question:
+        return "done"
+    drafted = question["section"] in ("review", "finish")  # The person checks something here, so there has to be something.
+    mine = question["kind"] in ("find", "step") or question["id"] in state.get("notes", {}) or drafted and question["id"] not in state.get("suggestions", {})
+    return "claude" if mine else "person"
+
+
+def wait(folder, flow, seconds=540):
+    """Give Claude its next job from the page, or say that nothing happened yet."""
+    end = time.monotonic() + seconds
+    while True:
+        with lock(folder):
+            state = load_state(folder, flow)
+            jobs, notes, whose = state.pop("jobs", []), state.get("notes", {}), turn(flow, state)
+            if jobs:
+                save(folder, flow, state)
+        if jobs or whose != "person":
+            return {"do_now": jobs, "corrections": notes, "turn": whose, "next": describe(next_question(flow, state), flow, state)}
+        if time.monotonic() > end:
+            return {"turn": "person", "nothing_yet": "Run wait again if the person is still going, or end your turn."}
+        time.sleep(1)
+
+
+def lock(folder):
+    """One writer at a time: the page and Claude both save here."""
+    from store import Store
+    return Store(folder).lock()
 
 
 def describe(question, flow, state):
@@ -439,9 +477,30 @@ def check_flow(flow):
     return problems
 
 
-def run(argv):
+def run(argv, page=False):
+    """One command. From the page, what Claude has to do next is kept for 'wait'."""
+    if argv[:1] == ["wait"]:
+        return wait(org_dir(), load_flow())
+    if argv[:1] == ["page"]:
+        import page as setup
+        return setup.serve(org_dir())
+    if argv[:1] and argv[0] in ("next", "show", "view", "status", "check") or {"-h", "--help"} & set(argv):
+        return command(argv)
+    folder = org_dir()
+    with lock(folder):
+        result = command(argv)
+        jobs = {k: result[k] for k in ("do_now", "add_gaps") if page and result.get(k)}
+        if jobs:
+            flow = load_flow()
+            state = load_state(folder, flow)
+            state.setdefault("jobs", []).append({"after": result["saved"], **jobs})
+            save(folder, flow, state)
+        return result
+
+
+def command(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "show", "answer", "found", "allow-merge", "drop-system", "redo", "view", "status", "check"])
+    parser.add_argument("command", choices=["next", "show", "answer", "found", "allow-merge", "drop-system", "redo", "view", "status", "check", "suggest", "correct", "page", "wait"])
     parser.add_argument("id", nargs="?")
     parser.add_argument("choices", nargs="*")
     for option in ("--text", "--by", "--system"):
@@ -474,10 +533,25 @@ def run(argv):
                 "still_to_find": [f["id"] for f, _ in missing(flow, state)],
                 "still_to_ask": [q["id"] for q in ordered(flow) if q["kind"] != "find" and q["id"] not in answers],
                 "next": describe(next_question(flow, state), flow, state)}
-    if args.command in ("show", "answer") and args.id not in questions:
+    if args.command in ("show", "answer", "suggest", "correct") and args.id not in questions:
         raise FlowError(f"No question called {args.id}")
     if args.command == "show":
         return describe(questions[args.id], flow, state)
+    if args.command == "suggest":
+        if not args.text.strip():
+            raise FlowError("Give your draft with --text, and where it came from")
+        bad = set(args.choices) - set(by_value(questions[args.id]))
+        if bad:
+            raise FlowError(f"{args.id}: not a choice: {', '.join(sorted(bad))}")
+        state.setdefault("suggestions", {})[args.id] = {"text": args.text.strip(), "choices": args.choices}
+        state.get("notes", {}).pop(args.id, None)
+        return finish(suggested=args.id)
+    if args.command == "correct":  # From the page: the person says what's wrong with a draft.
+        if not args.text.strip():
+            raise FlowError("Say what's wrong or missing")
+        no_login(args.text, args.id)
+        state.setdefault("notes", {})[args.id] = args.text.strip()
+        return finish(noted=args.id)
     if args.command == "answer":
         question = questions[args.id]
         if stop and stop["id"] != args.id:
@@ -491,7 +565,8 @@ def run(argv):
             state.setdefault("history", []).append({"id": args.id, **answers[args.id], "until": datetime.date.today().isoformat()})
         answers[args.id] = {"choices": args.choices, "text": args.text.strip(),
                             "by": args.by.strip(), "on": datetime.date.today().isoformat()}
-        state["earlier"].pop(args.id, None)
+        for kept in ("earlier", "suggestions", "notes"):
+            state.get(kept, {}).pop(args.id, None)
         return finish(saved=args.id, do_now=[o["then"] for o in picked(question, args.choices) if o.get("then")],
                       add_gaps=[g for g in outcome(flow, state)[1] if g["id"] == args.id])
     if args.command == "found":
