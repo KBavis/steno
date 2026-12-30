@@ -487,6 +487,8 @@ def run(argv):
         if args.id in {f["shown_in"] for f in flow["findings"]} and missing(flow, state):
             raise FlowError(f"{args.id}: finish the look step first, so the person has something to check")
         check_answer(question, args.choices, args.text.strip())
+        if args.id in answers:  # An old change is judged by the answers of its time.
+            state.setdefault("history", []).append({"id": args.id, **answers[args.id], "until": datetime.date.today().isoformat()})
         answers[args.id] = {"choices": args.choices, "text": args.text.strip(),
                             "by": args.by.strip(), "on": datetime.date.today().isoformat()}
         state["earlier"].pop(args.id, None)

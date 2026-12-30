@@ -42,7 +42,7 @@ def sync(repo, limit=300, again=False):
     if os.path.isabs(repo) and not clone:
         raise StoreError(f"'{repo}' isn't a git repository.")
     settings = Settings()
-    source = (settings.every("tickets-from") or ["github"])[0]
+    source = (settings.every("tickets-from") or ["github"])[0].split(";")[0].lower()
     return sync_github(database(), name_of(clone) if clone else repo, clone, limit, source == "github", settings.every("ticket-pattern"), again)
 
 

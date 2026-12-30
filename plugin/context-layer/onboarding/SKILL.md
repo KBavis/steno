@@ -76,7 +76,7 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
     {"id": "hosting", "system": "online-shop", "text": "AWS, two functions and a database", "source": "shop-api/infra/stack.ts"},
     {"id": "merging-and-releasing", "system": "online-shop", "choice": "after-merge", "source": "shop-api/.github/workflows/deploy.yml"},
     {"id": "database-structure", "system": "online-shop", "unknown": "Migrations and classes in both repos", "text": "shop-api connects to one, but nothing describes it", "source": "shop-api/config.ts"},
-    {"id": "tickets", "text": "GitHub Issues", "source": "Issue links in the last 50 PRs"}
+    {"id": "docs", "text": "The docs folder in each repo", "source": "shop-api/docs"}
   ]
 }
 ```
@@ -85,7 +85,7 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
 - **If you can't tell, use `unknown`** and say where you looked. If you found part of it, put that in `text` with its source. Never fill a hole with a likely guess. The script lists a gap to add, and settings say plainly that it's unknown and what to do until someone knows.
 - **If sources disagree,** save what the running setup shows, and name the disagreement in the text.
 
-- **`production-names` and `blocked-files` are enforced,** so write exact names and patterns only, with no explanation. If there are none, use `unknown`.
+- **`production-names`, `blocked-files` and `required-checks` are enforced,** so write exact names, patterns and commands only, with no explanation. If there are none, use `unknown`.
 
 **3. Draft entries** for the four pillars with the `record` tool:
 
@@ -94,7 +94,9 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
 - **Rules:** what every change must respect
 - **History:** the projects, decisions and incidents you can find. The store takes only those kinds here. How work is grouped is the `projects` finding, not an entry
 
-**Main areas.** Also write one Architecture entry for each main area of the system, such as sign-up or billing. **Start its title with `Area:`,** such as `Area: billing`, because that's how it's found when a change is rated. Say what it does, which system it's in, and which repo and files it covers, without overlapping another area where you can, then end with these three lines, each followed by a short reason:
+Copy the pull requests and issues of each GitHub repo with `sync`, so their files, tickets and links can be searched. Add projects, incidents and decisions you find with `remember`.
+
+**Main areas.** Also put each area on the area map, with `remember` and the kind `area`: its files, the worst that could happen, and who relies on it. Leave `confirmed_by` out until the person has checked it at `business`. Then set it, because an area only counts once a person confirmed it. Also write one Architecture entry for each main area of the system, such as sign-up or billing. **Start its title with `Area:`,** such as `Area: billing`, because that's how it's found when a change is rated. Say what it does, which system it's in, and which repo and files it covers, without overlapping another area where you can, then end with these three lines, each followed by a short reason:
 
 ```
 Worst case: serious. Customers are charged twice.
@@ -191,9 +193,11 @@ Work out from the person's words what changed. Do only that part, and ask only w
 | A new system | The same, then the look step for that system only |
 | A repo or system is gone | Ask first. Save the system with the repos that are left, or run `flow.py drop-system <id>`. Take it out of the `code` answer too |
 | A new connection | Save the `connect` answer again, look at that source, and update what it changes |
+| Another ticket tool, or a new way of linking | Save `tickets`, `ticket-key` or `projects` again. The old tickets stay, marked with where they came from. Then run `sync` with `again` for each repo. Links a person confirmed stay |
+| A rule or standard | Save its answer again. The old one is kept in `onboarding.json`, with its dates |
 | One answer | Run `flow.py show <id>`, ask it, and save the new answer over the old one |
 | Something you worked out is wrong | Save that finding again with `flow.py found`, with the person as the source |
-| A whole part needs doing again | Run `flow.py redo <section>`, or `flow.py redo <finding>` with `--system <id>`. Sections are `organization`, `limits`, `connections`, `look`, `review`, `history` and `finish` |
+| A whole part needs doing again | Run `flow.py redo <section>`, or `flow.py redo <finding>` with `--system <id>`. Sections are `organization`, `limits`, `connections`, `must-hold`, `look`, `review`, `history` and `finish` |
 
 Then run `flow.py next`. If a finding changed, the person checks that screen again, but show them only what's different. Update the entries and the summary page if the change affects them.
 
