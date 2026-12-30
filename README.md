@@ -4,7 +4,7 @@ Steno is a **layered system for building software with AI agents**. It covers th
 
 The goal is to move much faster with agents without losing code quality, or people's understanding of their own system.
 
-> **Status:** the first version is being built, in [`plugin/`](plugin/README.md). Steno started as an engine that mapped Java repositories into a graph. That version is kept on the [`archive/architecture-engine`](https://github.com/KBavis/steno/tree/archive/architecture-engine) branch.
+> **Status:** a first version is built, in [`plugin/`](plugin/README.md), but not yet proven in real use. Steno started as an engine that mapped Java repositories into a graph. That version is kept on the [`archive/architecture-engine`](https://github.com/KBavis/steno/tree/archive/architecture-engine) branch.
 
 ## Start
 

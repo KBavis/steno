@@ -318,6 +318,19 @@ class GatesTest(unittest.TestCase):
         given = {"repo": str(self.repo), "branch": "fix/label", "commit": self.tip(), "result": "passed", "untested": "nothing", "confidence": "high", "summary": "Fine", "answers": NO}
         self.assertFalse(self.call("finish_review", **given, **{t: "Text only, nothing else." for t in TOPICS})["saved"])
 
+    def test_three_waiting_changes_are_mentioned_before_a_new_one(self):
+        def start(n):
+            return self.call("request", request="fix it", title=f"Fix {n}", repos=[str(self.repo)], branch=f"fix/{n}")
+        for n in range(3):
+            self.call("status", change=start(n)["change"], needs_you="Pick a color")
+        self.assertEqual(len(start(3)["already_waiting"]["changes"]), 3)
+        with (self.org / "settings.md").open("a", encoding="utf-8") as file:
+            file.write("- **waiting-limit:** 4\n")
+        self.assertNotIn("already_waiting", start(4))
+        (self.repo).rename(self.home / "moved")  # An old change whose repository is gone doesn't get in the way.
+        self.git("init", "-q", "-b", "main", str(self.home / "other"), at=self.home)
+        self.assertIn("change", self.call("request", request="x", title="x", repos=[str(self.home / "other")], branch="fix/x"))
+
     def test_it_works_without_an_organization_folder(self):
         with mock.patch.dict(os.environ), mock.patch("os.getcwd", return_value=str(self.repo)):
             del os.environ["STENO_ORG_DIR"]

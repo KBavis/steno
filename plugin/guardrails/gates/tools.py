@@ -160,7 +160,13 @@ def request(request, title, repos, branch):
         with db.writing() as link:
             link.executemany("UPDATE change_repositories SET path = ? WHERE change_id = ? AND repository = ?", [(str(p), number, name_of(p)) for p in places])
         change = Change.get(home, number)
-    return {"change": change.id, "phase": save(change, "Request", {"request": request}), "next": "Look into it, then call 'understand'."}
+    result = {"change": change.id, "phase": save(change, "Request", {"request": request}), "next": "Look into it, then call 'understand'."}
+    waiting = [d for d in status()["open"] if d["needs_you"] != "nothing" and d["change"] != change.id]
+    limit = next((int(v) for v in Settings().every("waiting-limit") if v.isdigit()), 3)
+    if len(waiting) >= limit:
+        result["already_waiting"] = {"tell_them_first": f"{len(waiting)} changes already wait for the person. Suggest settling one before starting this. If they'd rather go on, go on.",
+                                     "changes": [f"{d['change']}. {d['title']}: {d['needs_you']}" for d in waiting]}
+    return result
 
 
 def understand(change, found, sources, not_seen, files, ticket=None):

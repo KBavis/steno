@@ -1,6 +1,6 @@
 # The Steno plugin
 
-**First version, in progress.** Needs Claude Code 2.1.295 or later and Python 3.9 or later, and nothing else.
+**First version, built but not yet proven in real use.** Needs Claude Code 2.1.295 or later and Python 3.9 or later, and nothing else.
 
 1. From the folder you cloned Steno into, run `./setup.sh` once. It checks what Steno needs, makes a private folder for the organization (`~/steno-org`, or the one you name), and adds `steno` to your zsh or bash settings. On Windows, use WSL.
 2. Open a new terminal and type `steno`, from any folder. That starts Claude Code with the plugin.

@@ -7,11 +7,12 @@ One small Claude Code plugin that takes a change from request to proof. **Built,
 | Part | What it does |
 |---|---|
 | **Onboard** | Sets Steno up for an organization: its private folder, its settings, and its first context |
-| **Change** | One main agent takes a change through Agree, Build, Check, and Decide |
-| **Checker** | A separate agent proves the change works and rates its risk |
+| **Change** | One main agent takes a change through [ten phases](../plugin/guardrails/phases/README.md), from Request to Monitor. The last two do nothing yet |
+| **Checker** | A separate agent proves the change works, and answers the questions that written rules rate it with |
 | **Gates** | No edits before a yes, and no pull request before a passing check |
 | **Record** | Saves each change's status, proof, and reasons |
 | **Context** | How to look things up, cite them, and add to them |
+| **Page** | On the person's own computer: the setup questions, a map of the systems, and where each change is |
 
 The folders are on the [Packages](./packages.md) page. The monitoring package comes after this version.
 
@@ -22,8 +23,8 @@ The version before this one had five skills and seven helper agents. It's on the
 ## Working on several changes
 
 - Every pause opens with the same short catch-up: the goal, what changed since the last look, the one decision needed, and a recommendation.
-- At most three changes wait for a person at once. The number is a setting.
+- When three changes already wait for a person, Claude says so before it starts another. It's a reminder, not a block. Set `waiting-limit` in the settings to change the number.
 
 ## What waits
 
-Automatic merges, starting with trivial changes; a screen of its own; separate logins for agents; and agents that run overnight. Finding work, deploying, and watching production stay manual at first.
+Automatic merges, starting with trivial changes; separate logins for agents; and agents that run overnight. Finding work, deploying, and watching production stay manual at first.
