@@ -25,7 +25,7 @@ class ServerTest(unittest.TestCase):
         bad, _, tools, unknown, missing, found = map(json.loads, done.stdout.splitlines())
         self.assertIn("error", bad)
         self.assertEqual([t["name"] for t in tools["result"]["tools"]],
-                         ["search", "read", "record", "gaps", "confirm", "request", "understand", "agree", "built",
+                         ["search", "read", "record", "gaps", "confirm", "sync", "history", "remember", "request", "understand", "agree", "built",
                           "tested", "start_review", "finish_review", "hand_over", "status"])
         self.assertEqual(unknown["error"]["code"], -32601)
         self.assertTrue(missing["result"]["isError"])
@@ -41,6 +41,8 @@ class ServerTest(unittest.TestCase):
         self.assertIn('"permissionDecision": "ask"', hook("record", "settings"))
         self.assertIn('"permissionDecision": "ask"', hook("record", "summary"))
         self.assertEqual(hook("record", "rules/a"), "")
+        self.assertEqual(hook("remember", kind="area", name="Billing"), "")
+        self.assertIn("Billing", hook("remember", kind="area", name="Billing", worst="Charged twice", confirmed_by="Sam"))
         ids = [f"rules/r{n}" for n in range(40)]
         reason = json.loads(hook("confirm", "rules/a", ids=ids))["hookSpecificOutput"]
         self.assertEqual(reason["permissionDecision"], "ask")

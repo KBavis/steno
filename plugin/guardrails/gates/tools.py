@@ -7,6 +7,7 @@ from pathlib import Path
 
 from change import MAIN, STUCK, Change, base_of, facts, git, home_for, listed, name_of, phases, top
 from database import Database
+from history import related
 from decide import RATINGS, RuleError, decide, questions
 from phases import TOPICS, PhaseError
 from scan import scan
@@ -35,7 +36,8 @@ TOOLS = [
          {"change": CHANGE, "found": {**TEXT, "description": "What the change touches, what depends on that, and any conflict with a rule or past decision"},
           "sources": {**TEXT, "description": "Where you saw it: files, entries, links"},
           "not_seen": {**TEXT, "description": "What you couldn't see or don't know, or 'nothing'"},
-          "files": {**LIST, "minItems": 1, "description": "Files you expect to change, from the top of the repository. With several repositories: 'owner/name: path'"}},
+          "files": {**LIST, "minItems": 1, "description": "Files you expect to change, from the top of the repository. With several repositories: 'owner/name: path'"},
+          "ticket": {**TEXT, "description": "The key of the ticket it belongs to, if there is one in 'history'"}},
          "change", "found", "sources", "not_seen", "files"),
     tool("agree", "Phase 3. Ask the person to agree to the plan. They see it and press yes. Nothing can be edited before that. "
          "Use it again if the plan changes.",
@@ -161,11 +163,21 @@ def request(request, title, repos, branch):
     return {"change": change.id, "phase": save(change, "Request", {"request": request}), "next": "Look into it, then call 'understand'."}
 
 
-def understand(change, found, sources, not_seen, files):
+def understand(change, found, sources, not_seen, files, ticket=None):
     change = one(change)
+    set_ticket(change, ticket) if ticket else None
     known, rating = first_rating(change, files)
-    save(change, "Understand", {"found": found, "sources": sources, "not_seen": not_seen})
-    return {"known_about_the_files": known, "first_rating": rating, "next": "Settle anything open with the person, then call 'agree'."}
+    matches = related(change.db, named(change, files), change.id)
+    save(change, "Understand", {"found": found, "sources": sources, "not_seen": not_seen, "related": matches})
+    return {"same_files": matches, "known_about_the_files": known, "first_rating": rating, "next": "Settle anything open with the person, then call 'agree'."}
+
+
+def set_ticket(change, key):
+    found = change.db.rows("SELECT id, source FROM tickets WHERE key = ?", key.lstrip("#"))
+    ours = [f for f in found if not f["source"].startswith("github:") or f["source"][7:] in change.places]
+    if len(ours) != 1:
+        raise StoreError(f"{len(ours)} tickets have the key '{key}'. " + ("Add it with 'remember', or use 'sync'." if not ours else "Leave it out."))
+    change.set(ticket_id=ours[0]["id"])
 
 
 def agree(change, goal, done_when, plan, files, edge_cases, tests, undo):
@@ -335,11 +347,16 @@ def hand_over(change, decision, reason, call=None):
             "next": "Closed." if decision == "merged" else "Fix it, commit, and call 'built' again. If the plan changes, call 'agree' again."}
 
 
+def ticket_of(change):
+    row = change.db.rows("SELECT t.key, t.title, p.name FROM changes c JOIN tickets t ON t.id = c.ticket_id LEFT JOIN projects p ON p.id = t.project_id WHERE c.id = ?", change.id)
+    return {"ticket": f"{row[0]['key']} {row[0]['title']}".strip(), "project": row[0]["name"] or "none"} if row else {}
+
+
 def describe(change):
     now = change.phase
     asks = change.value("needs_you") or ("Merge it or send it back" if now == "Hand over" and change.value("pull_request") else "nothing")
     return {"change": change.id, "title": change.title, "phase": f"{phases.NAMES.index(now) + 1} of {len(phases.NAMES)}, {now}", "needs_you": asks,
-            "where": {n: p["branch"] for n, p in change.places.items()}}
+            "where": {n: p["branch"] for n, p in change.places.items()}, **ticket_of(change)}
 
 
 def status(change=None, needs_you=None):

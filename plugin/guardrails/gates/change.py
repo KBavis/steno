@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for part in ("guardrails/permissions", "guardrails/phases", "guardrails/classification", "context-layer/database", "context-layer/tools"):
+for part in ("guardrails/permissions", "guardrails/phases", "guardrails/classification", "context-layer/database", "context-layer/tools", "context-layer/history"):
     sys.path.insert(0, str(ROOT / part))
 import facts  # noqa: E402
 import phases  # noqa: E402

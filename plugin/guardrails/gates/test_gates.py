@@ -298,6 +298,19 @@ class GatesTest(unittest.TestCase):
         for text in ("Fix the label", "Files: login.js", "First rating: high. It can change who gets in", "Goal: Sign in"):
             self.assertIn(text, reason)
 
+    def test_overlapping_work_and_the_ticket_show_up(self):
+        self.agree()
+        db = self.change().db
+        tools.related.__globals__["remember"](db, "project", name="Clear labels")
+        tools.related.__globals__["remember"](db, "ticket", source="fizzy", key="WEB-1", title="Labels", project="Clear labels")
+        self.git("branch", "other", "main")
+        other = self.ask(branch="other", title="Another")
+        given = {"change": other, "found": "x", "sources": "x", "not_seen": "x", "files": ["a.js"]}
+        self.assertEqual(self.call("understand", ticket="WEB-1", **given)["same_files"]["open_changes"], [{"change": 1, "title": "Fix the label"}])
+        self.assertEqual(self.call("status", change=other)["project"], "Clear labels")
+        with self.assertRaisesRegex(StoreError, "0 tickets"):
+            self.call("understand", ticket="WEB-2", **given)
+
     def test_a_review_nobody_agreed_to_is_only_advice(self):
         self.commit("a.js")
         start = self.call("start_review", repo=str(self.repo), branch="fix/label")

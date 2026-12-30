@@ -28,7 +28,7 @@ class Phase(NamedTuple):
 
 PHASES = (
     Phase("Request", "person", ("request",)),
-    Phase("Understand", "builder", ("found", "sources", "not_seen")),
+    Phase("Understand", "builder", ("found", "sources", "not_seen"), may=("related",)),
     Phase("Plan", "person", ("goal", "done_when", "plan", "files", "edge_cases", "tests", "undo", "rating"), may=("reasons",)),
     Phase("Build", "builder", ("summary", "extra_files"), code=True),
     Phase("Test", "script", ("checks",), code=True, can_fail=True),

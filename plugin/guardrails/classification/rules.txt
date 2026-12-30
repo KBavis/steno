@@ -16,7 +16,7 @@ raise   past incident    medium  extra testing  Something went wrong here before
 raise   removed test     medium  extra testing  A test was removed or changed, so less may be caught
 raise   library update   medium  -              Outside code changed
 raise   logging          medium  -              An alert may depend on it, or it may log personal data
-raise   unknown area     medium  -              The file isn't on the area map
+raise   unknown area     medium  -              No area that a person confirmed covers this file
 
 safe    formatting       low     -              The program is the same before and after
 safe    added tests      low     -              Test files only gained lines

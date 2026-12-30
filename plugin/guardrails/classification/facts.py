@@ -11,6 +11,9 @@ import subprocess
 ACCESS = re.compile(r"(auth(?!ors?([^a-z]|$))|login|logout|signin|signup|session|permission|password|credential|oauth|jwt|polic(y|ies)|(^|[^a-z])(roles?|acl)([^a-z]|$)|csrf|cors)", re.I)
 DATABASE = re.compile(r"(^|/)(migrations?|migrate)/|\.sql$|(^|/)(schema|structure)\.(rb|prisma|sql|graphql)$", re.I)
 TABLES = re.compile(r"\b(create|alter|drop|rename|truncate)\s+(table|index|column|type|view)\b", re.I)
+# Code that describes a table, in frameworks where the database follows from it.
+MODELS = re.compile(r"@(Entity|Table|Column|JoinColumn|ManyToOne|OneToMany)\b|\b(mapped_column|create_table|add_column|remove_column)\b|\bmodels\.\w+Field\("
+                    r"|^\s*schema\s+\"\w+\"\s+do|^\s*field[ (]:\w+,\s*(:|\{|Ecto)|\b(create|alter|drop) table\(")
 INFRASTRUCTURE = re.compile(r"(^|/)(Dockerfile[^/]*|Jenkinsfile[^/]*|Procfile|docker-compose[^/]*|compose\.ya?ml|cdk\.json|serverless\.ya?ml|fly\.toml|nginx[^/]*)$"
                             r"|(^|/)(\.github/workflows|\.circleci|terraform|k8s|kubernetes|helm|infra|infrastructure|cdk|deploy)/|\.(tf|tfvars)$|(^|/)\.gitlab-ci\.yml$")
 MANIFEST = re.compile(r"(^|/)(package\.json|mix\.exs|go\.mod|requirements[^/]*\.txt|pyproject\.toml|Pipfile|Gemfile|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|composer\.json)$")
@@ -82,7 +85,7 @@ def kinds(repo, base, tip, file, listed=()):
     if TEST.search(path):
         return {"removed test"}
     found = by_path(path)
-    if any(TABLES.search(line) for line in lines):
+    if any(TABLES.search(line) or MODELS.search(line) for line in lines):
         found.add("database")
     if MANIFEST.search(path) and names(file["added"]) - names(file["removed"]):
         found = found - {"library update"} | {"new library"}
