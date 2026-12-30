@@ -25,7 +25,8 @@ class ServerTest(unittest.TestCase):
         bad, _, tools, unknown, missing, found = map(json.loads, done.stdout.splitlines())
         self.assertIn("error", bad)
         self.assertEqual([t["name"] for t in tools["result"]["tools"]],
-                         ["search", "read", "record", "gaps", "confirm", "agree", "status", "start_check", "finish_check"])
+                         ["search", "read", "record", "gaps", "confirm", "request", "understand", "agree", "built",
+                          "tested", "start_review", "finish_review", "hand_over", "status"])
         self.assertEqual(unknown["error"]["code"], -32601)
         self.assertTrue(missing["result"]["isError"])
         self.assertFalse(found["result"]["isError"])

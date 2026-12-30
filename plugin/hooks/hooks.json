@@ -15,7 +15,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*steno__(confirm|record|agree)",
+        "matcher": "mcp__.*steno__(confirm|record|agree|hand_over)",
         "hooks": [
           { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ask_person.py\"", "onFailure": "block" }
         ]

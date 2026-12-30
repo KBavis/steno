@@ -5,7 +5,7 @@ How a change moves from an idea to production, and what makes the result trustwo
 > **In one minute**
 > - Every change goes through one loop, and a person decides at four points in it.
 > - Several changes can be in the loop at once, each in its own thread.
-> - Every change is checked by a separate agent, with a line on privacy, security, reliability, and performance. How deep it goes depends on what could go wrong.
+> - Every change is checked by a separate agent, with a line on correctness, privacy, security, reliability, performance, and clean code. Written rules decide how closely a person needs to look.
 > - Every step looks things up in the same [context layer](./context-layer.md).
 
 ```mermaid
@@ -25,27 +25,28 @@ A first pass sets an organization up before the loop starts, and any single part
 | Step | What happens | A person |
 |---|---|---|
 | **Find** | Work comes from the backlog, an alert, or a new idea that is explored first | Chooses the work |
-| **Plan** | The agent looks things up, plays the request back, challenges it if it conflicts with something known, and says whether it's simple or risky | Says yes before anything is built. For a risky change, that covers the plan |
+| **Plan** | The agent looks things up, plays the request back, and challenges it if it conflicts with something known | Says yes to the plan before anything is built |
 | **Build** | The same agent writes the change | Answers only what the agent can't settle |
-| **Verify** | A separate agent proves it does what was agreed, and rates it again | Merges it, after nothing more, a once-over, or a review |
+| **Verify** | Scripts run the checks, a separate agent proves it does what was agreed, and rules rate it | Merges it or sends it back |
 | **Release** | A fixed pipeline deploys it | Approves the release |
 | **Watch** | Logs and alerts are watched, and incidents are recorded | Handles what matters |
 
 ## How a change is checked
 
-One main agent takes the change from request to pull request. One other agent, the checker, didn't build it and tests it. In Claude Code, planning to pull request is four phases: **Agree → Build → Check → Decide**. [Gates](../plugin/guardrails/gates/README.md) enforce the order.
+One main agent takes the change from request to pull request. One other agent, the checker, didn't build it and reviews it. In Claude Code, that is ten [phases](../plugin/guardrails/phases/README.md):
 
-Every change gets two answers, from [one page of rules](../plugin/guardrails/classification/risk-rules.md):
+**Request → Understand → Plan → Build → Test → Review → Classify → Hand over** → Release → Monitor
 
-| Question | Answers |
-|---|---|
-| **How deeply is it checked?** | `simple` or `risky`, by what could go wrong. Size doesn't count, reach does |
-| **What does the person do?** | Nothing, a once-over of the before and after, or a review |
+Each saves proof before the next can start, and [gates](../plugin/guardrails/gates/README.md) hold the order. Release and Monitor aren't built yet.
 
-- **Every change:** the project's checks and tests, proof of each promised result, one read of the finished change, and one line each on privacy, security, reliability, performance, and what couldn't be tested.
-- **A risky change also gets** real attempts to break it and a full look at all four.
+**Every change gets the same checks and the same review.** Then it's rated `low`, `medium` or `high`:
 
-The answers come first from the request, and again after the tests. The second time, risk only goes up.
+1. A script reads the facts from the change itself: which files, which part of the business, what went wrong there before.
+2. [Written rules](../plugin/guardrails/classification/rules.txt) mark known dangers and known safe kinds.
+3. If that doesn't settle it, the checker answers [five questions](../plugin/guardrails/classification/questions.md), each with a reason.
+4. The highest rule wins. Nobody picks the rating, and it only goes up.
+
+A dangerous change also gets real attempts to break it. The rating says how closely a person looks: nothing special, a once-over, or a review. For now a person merges everything, and makes their own call before seeing the rating.
 
 ## Documentation and knowledge
 

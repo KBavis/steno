@@ -1,27 +1,22 @@
-"""One change on its way from a request to a pull request: what was agreed, how its checks went, and its phase.
+"""One change on its way from a request to a decision, read from the organization's database.
 
-Kept as one small file per repository and branch, so an agreement never carries over to other work.
 The tools in tools.py write it. The gates in gate.py only read it, apart from noting that a pull request was opened.
 """
-import datetime
-import fnmatch
-import hashlib
 import json
-import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-for part in ("guardrails/permissions", "context-layer/tools"):
+for part in ("guardrails/permissions", "guardrails/phases", "guardrails/classification", "context-layer/database", "context-layer/tools"):
     sys.path.insert(0, str(ROOT / part))
+import facts  # noqa: E402
+import phases  # noqa: E402
+from database import Database  # noqa: E402
 from settings import Settings, tidy  # noqa: E402
 
-PHASES = ("Build", "Check", "Decide")
 MAIN = ("main", "master", "trunk")
-ALWAYS = ("privacy", "security", "reliability", "performance")  # Every check says something about each.
-STUCK = 3  # Failed checks in a row before a person decides how to go on.
+STUCK = 3  # Failures since the person's last yes, before they decide how to go on.
 
 
 def git(folder, *args):
@@ -55,117 +50,118 @@ def branch_of(repo):
     return git(repo, "symbolic-ref", "--short", "HEAD")
 
 
-def folder_for(repo):
+def base_of(repo, branch):
+    """The commit this branch started from, on the main branch."""
+    head = git(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    for main in [head, *(f"origin/{m}" for m in MAIN), *MAIN]:
+        found = main and git(repo, "merge-base", main, f"refs/heads/{branch}")
+        if found:
+            return found
+    return ""
+
+
+def home_for(repo=None):
+    """Where the database and the proof are kept: the organization's folder, or else the repository's own .git."""
     org = Settings().folder
-    return org / "gates" if org and org.is_dir() else shared(repo) / "steno"
+    return org / "gates" if org and org.is_dir() else shared(repo) / "steno" if repo else None
 
 
-def file_for(repo, branch):
-    key = f"{name_of(repo)}@{branch}"
-    readable = re.sub(r"[^\w.-]+", "-", key)[:80]
-    return folder_for(repo) / f"{readable}-{hashlib.sha256(key.encode()).hexdigest()[:8]}.json"
+def listed():
+    return Settings().every("risky-files")
 
 
 class Change:
-    def __init__(self, path, data):
-        self.file, self.data = Path(path), data
+    def __init__(self, home, db, row):
+        self.home, self.db, self.id, self.title = home, db, row["id"], row["title"]
+        self.places = {r["repository"]: r for r in db.rows("SELECT * FROM change_repositories WHERE change_id = ? ORDER BY repository", self.id)}
+
+    @classmethod
+    def look(cls, home, query, *values):
+        """Every change a query finds. Never makes a database that isn't there."""
+        if not home or not (home / "steno.db").is_file():
+            return []
+        db = Database(home / "steno.db")
+        return [cls(home, db, row) for row in db.rows(query, *values)]
 
     @classmethod
     def find(cls, repo, branch):
-        path = file_for(repo, branch)
-        return cls(path, json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else None
+        found = cls.look(home_for(repo), "SELECT c.* FROM changes c JOIN change_repositories r ON r.change_id = c.id "
+                         "WHERE r.repository = ? AND r.branch = ?", name_of(repo), branch)
+        return found[0] if found else None
 
     @classmethod
-    def new(cls, repo, branch, title):
-        return cls(file_for(repo, branch), {
-            "title": title, "repo": name_of(repo), "path": str(repo), "branch": branch, "phase": "Build",
-            "agreed": [], "rounds": [], "failed": 0, "needs_you": "", "pull_request": False, "done": False})
+    def get(cls, home, number):
+        found = cls.look(home, "SELECT * FROM changes WHERE id = ?", number)
+        return found[0] if found else None
 
-    def __getattr__(self, name):
-        try:
-            return self.__dict__["data"][name]
-        except KeyError:
-            raise AttributeError(name)
+    @classmethod
+    def open(cls, home):
+        return cls.look(home, "SELECT * FROM changes WHERE closed = '' ORDER BY id")
 
-    def save(self):
-        self.file.parent.mkdir(parents=True, exist_ok=True)
-        self.data["updated"] = datetime.datetime.now().isoformat(timespec="minutes")
-        temp = self.file.with_suffix(f".{os.getpid()}.tmp")
-        temp.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(temp, self.file)
+    def value(self, name):
+        return self.db.rows(f"SELECT {name} FROM changes WHERE id = ?", self.id)[0][0]
+
+    def set(self, **values):
+        with self.db.writing() as link:
+            for name, value in values.items():
+                link.execute(f"UPDATE changes SET {name} = ? WHERE id = ?", (value, self.id))
 
     # Facts from git
 
-    def tip(self):
-        return git(self.path, "rev-parse", "--verify", "-q", f"refs/heads/{self.branch}")
+    def tips(self):
+        """The newest commit of each repository. A branch that's gone after a merge keeps the last one with proof."""
+        last = self.db.rows("SELECT commits FROM proof WHERE change_id = ? ORDER BY id DESC LIMIT 1", self.id)
+        last = json.loads(last[0]["commits"]) if last else {}
+        return {name: git(p["path"], "rev-parse", "--verify", "-q", f"refs/heads/{p['branch']}") or last.get(name) or "no branch yet"
+                for name, p in self.places.items()}
 
-    def base(self):
-        """The commit this branch started from, on the main branch."""
-        head = git(self.path, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
-        for main in [head, *(f"origin/{m}" for m in MAIN), *MAIN]:
-            found = main and git(self.path, "merge-base", main, f"refs/heads/{self.branch}")
-            if found:
-                return found
-        return ""
+    def base(self, name):
+        return base_of(self.places[name]["path"], self.places[name]["branch"])
 
-    def risky_files(self):
-        """The changed files on the organization's risky list."""
-        base = self.base()
-        changed = git(self.path, "-c", "core.quotePath=false", "diff", "--name-only", "--no-renames", base, self.tip()) if base else ""
-        return [f for f in changed.splitlines() if is_risky(f)]
+    def files(self):
+        """Every changed file, by repository."""
+        found = {}
+        for name, tip in self.tips().items():
+            base = self.base(name)
+            if not base:
+                raise facts.FactsError(f"There is no '{self.places[name]['branch']}' branch with a commit in {name}.")
+            found[name] = facts.changed(self.places[name]["path"], base, tip)
+        return found
 
-    # Rules
+    # Where it stands
 
     @property
-    def risk(self):
-        """What the person agreed to: simple, risky, or nothing yet."""
-        return self.agreed[-1]["risk"] if self.agreed else ""
+    def phase(self):
+        return phases.current(self.db, self.id, self.tips())
 
-    def stop_editing(self, path=None):
-        """Why this file can't be changed now, or nothing."""
-        if not self.agreed:
-            return "nobody has agreed to this change yet. Play it back, then ask with the 'agree' tool."
-        if self.failed >= STUCK:
-            return (f"{self.failed} checks in a row have failed. Stop, tell the person what keeps failing and what you "
-                    "recommend, then ask with the 'agree' tool how to go on.")
-        if path and self.risk != "risky" and is_risky(path):
-            return f"{path} is on the risky list, and this change was agreed as simple. Ask again with 'agree', as risky."
+    def proof(self, phase):
+        """What the proof that counts says, or nothing."""
+        row = phases.counted(self.db, self.id, self.tips()).get(phase)
+        return json.loads(row["content"]) if row else None
+
+    def failures(self):
+        """Failed phases since the person last agreed."""
+        return self.db.rows("SELECT count(*) FROM proof WHERE change_id = ? AND result = 'failed' AND id > "
+                            "coalesce((SELECT max(id) FROM proof WHERE change_id = ? AND phase = 'Plan'), 0)", self.id, self.id)[0][0]
+
+    def stop_editing(self, repository=None, path=None):
+        """Why this can't be changed now, or nothing."""
+        if self.value("closed"):
+            return f"the change on this branch was {self.value('closed')}. Start a new one on its own branch, with 'request'."
+        plan = self.proof("Plan")
+        if not plan:
+            return f"change {self.id} is still in {self.phase}. Nothing is built until the person agrees to the plan, with 'agree'."
+        if self.failures() >= STUCK:
+            return (f"{self.failures()} checks have failed since the person agreed. Stop, tell them what keeps failing and what you "
+                    "recommend, then ask with 'agree' how to go on.")
+        named = [f.partition(": ")[2] for f in plan["files"] if f.partition(": ")[0] == repository]
+        danger = path and path not in named and plan["rating"] != "high" and \
+            facts.by_path(path, listed()) & {"access", "database", "infrastructure", "listed file"}
+        if danger:
+            return f"{path} is a dangerous place ({', '.join(sorted(danger))}) and the plan didn't name it. Ask again with 'agree', and name it."
         return ""
 
     def stop_pull_request(self):
         """Why there can't be a pull request yet, or nothing."""
-        if not self.agreed:
-            return "nobody has agreed to this change yet. Ask with the 'agree' tool."
-        if not self.rounds:
-            return "it hasn't been checked. Start the 'checker' agent."
-        last = self.rounds[-1]
-        if last["result"] != "passed":
-            return "its last check failed. Fix the problem and have it checked again."
-        missing = [part for part in (*ALWAYS, "untested") if not last.get(part)]
-        if missing:
-            return f"its check says nothing about {', '.join(missing)}. Have it checked again."
-        if last["commit"] != self.tip():
-            return "it changed after its last check. Have the newest commit checked."
-        if self.risk != "risky" and (last["risk"] == "risky" or self.risky_files()):
-            return "it turned out to be risky, and the person agreed to it as simple. Ask again with 'agree', as risky."
-        return ""
-
-
-def is_risky(path):
-    path = "/" + str(path).lstrip("/")
-    for pattern in Settings().every("risky-files"):
-        full = "*/" + pattern.lstrip("/") + ("*" if pattern.endswith("/") else "")
-        if fnmatch.fnmatch(path, full):
-            return True
-    return False
-
-
-def every(folder):
-    """All the changes saved in one folder, oldest first."""
-    found = []
-    for path in sorted(Path(folder).glob("*.json")) if Path(folder).is_dir() else []:
-        try:
-            found.append(Change(path, json.loads(path.read_text(encoding="utf-8"))))
-        except ValueError:
-            continue
-    return sorted(found, key=lambda c: c.data.get("updated", ""))
+        missing = phases.missing(self.db, self.id, self.tips())
+        return f"change {self.id} still needs proof for: {', '.join(missing)}, for its newest commit." if missing else ""

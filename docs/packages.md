@@ -27,7 +27,7 @@ steno/
       lookup/             finding things, citing them, keeping them current
       onboarding/         setting up an organization, or one part of it again
       tools/              the tools that reach the organization folder
-      database/           the next version's database, not used yet
+      database/           the database: changes and their proof, the area map, incidents
       connections/        read-only access to outside tools
       templates/          blank pages for the four pillars, settings, and projects
     agentic-sdlc/
@@ -35,9 +35,9 @@ steno/
       release/            merging and deploying
       monitoring/         watching after a deploy, alerts, incidents
     guardrails/
-      phases/             the next version's ten phases and their proof, not used yet
-      gates/              what a change can't pass without a yes or proof, and its record
-      classification/     the rules for simple or risky, in one file
+      phases/             the ten phases, and the proof each one needs
+      gates/              what a change can't get past, and the tools that move it along
+      classification/     the written rules that rate a change
       documentation/      page updates and the one-minute note
       permissions/        what agents may and may not do
       evals/              tests of how well all of this works

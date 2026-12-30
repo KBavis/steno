@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
-from change import ALWAYS, Change  # noqa: E402
+from change import Change, Database, home_for, name_of, phases  # noqa: E402
 
 GUARD = Path(__file__).with_name("guard.py")
 FLOW = GUARD.parents[2] / "context-layer/onboarding/flow.py"
@@ -54,11 +54,16 @@ class Base(unittest.TestCase):
                         "--allow-empty", "-m", "Start"], check=True)
         for org in ({"STENO_ORG_DIR": str(self.org)}, {"STENO_ORG_DIR": ""}):
             with mock.patch.dict(os.environ, org):
-                change = Change.new(folder, branch, "A change")
-                change.agreed.append({"risk": "risky"})
-                change.rounds.append({"result": "passed", "risk": "risky", "commit": change.tip(), "untested": "nothing",
-                                      **dict.fromkeys(ALWAYS, "Looked at")})
-                change.save()
+                db = Database(home_for(folder) / "steno.db")
+                number = phases.start(db, "A change", {name_of(folder): branch})
+                with db.writing() as link:
+                    link.execute("UPDATE change_repositories SET path = ? WHERE change_id = ?", (str(folder), number))
+                tips = Change.find(folder, branch).tips()
+                for phase in phases.BUILT[:7]:
+                    said = {**dict.fromkeys(phase.needs, "Looked at"), "rating": "high", "files": ["none"],
+                            "checks": [{"name": "tests", "outcome": "passed", "proof": "a.log"}]}
+                    phases.save(db, number, phase.name, phase.by, {k: v for k, v in said.items() if k in phase.needs}, tips)
+                db.close()
 
     def ask(self, tool, given, cwd=None, org=True):
         env = {k: v for k, v in os.environ.items() if k != "STENO_ORG_DIR"} | {"HOME": str(self.home)}

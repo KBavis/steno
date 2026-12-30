@@ -5,27 +5,32 @@ description: Takes a change to software from the request to a checked pull reque
 
 # Change
 
-You take the change through four phases. **Agree → Build → Check → Decide.** How you do the work is up to you. Steno's gates hold three things: no edits before the person agrees, no pull request before a separate agent has checked the newest commit, and risky changes need a yes that says risky.
+A change goes through ten phases, and each saves proof before the next can start:
 
-If a gate stops you, do what it asks. Never look for a way around it. Once a change is agreed, set `needs_you` with `status` whenever you stop for the person.
+**Request → Understand → Plan → Build → Test → Review → Classify → Hand over** → Release → Monitor. The last two aren't built yet.
 
-## 1. Agree
+Each phase has a Steno tool. How you do the work is up to you. If a gate or a tool stops you, do what it asks. Never look for a way around it. Whenever you stop for the person, set `needs_you` with `status`.
 
-Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time, file names too, for this area, its rules and past incidents. A `guess` entry can make you more careful, never less.
+## 1. Request: `request`
 
-**Challenge the request** if it would break something, go against a rule or past decision, or repeat an incident. Cite where you saw it and recommend a way forward. A general "go ahead" doesn't settle a conflict the person wasn't told about. Don't invent one if there's none.
+Save what they asked, in their own words, before you look into it. Tell them in a line what you understood, so a misunderstanding shows early.
 
-**See the problem yourself** if you can. The request may name only part of it, so plan for everything the goal needs.
+## 2. Understand: `understand`
 
-Decide whether it's simple or risky, and what the person will do at the end, with [risk-rules.md](../../guardrails/classification/risk-rules.md).
+Look before you ask: the code, who else uses what you'd change, and what Steno knows. `read` the `summary`, then `search` one word at a time for this area, its rules and past incidents. A `guess` entry can make you more careful, never less. The tool adds what it knows about the files.
 
-Ask a question only if its answer changes the result, with your recommendation, and wait for the answer.
+- **See the problem yourself** if you can. The request may name only part of it.
+- **Challenge the request** if it would break something, go against a rule or past decision, or repeat an incident. Cite where you saw it and recommend a way forward. A general "go ahead" doesn't settle a conflict the person wasn't told about. Don't invent one if there's none.
+- **Ask a question only if its answer changes the result,** with your recommendation, and wait for the answer.
+- **If it's big, talk it through first.** Suggest pieces that can each be tested and undone alone, and make each its own change.
 
-When nothing is open, play it back with `agree`, on a branch name you pick. That prompt is the playback, so don't write it out twice. Keep it short: what you think they want, what done looks like, and the risk in one line with the reason, such as "12 lines of layout, no personal data, easy to undo". Start with anything only they can check. Say what they still won't be able to do afterwards, and what you're assuming. For a risky change, the plan is what they're approving, so add the edge cases and how you'll prove each goal. If nobody can answer, write the playback as your reply and stop.
+## 3. Plan: `agree`
 
-## 2. Build
+When nothing is open, ask for their yes. That prompt is the playback, so don't write it out twice. Keep it short, and fit it to the change. Start with anything only they can check. Say what they still won't be able to do afterwards, and what you're assuming. Name every file you'll change. If nobody can answer, write the plan as your reply and stop.
 
-Work on the branch you named, in the repository's own style. Build what was agreed and nothing more. Write the tests the repository would expect, and update pages the change makes wrong.
+## 4. Build: `built`
+
+Work on the change's branch, in the repository's own style. Build what was agreed and nothing more. Write the tests the repository would expect, and update pages the change makes wrong. Then commit and call `built`.
 
 Stop and ask if:
 
@@ -36,26 +41,28 @@ Stop and ask if:
 
 If the answer changes the plan, call `agree` again. Mention other problems you notice, and leave them.
 
-Note a choice under "Choices" in the record (`record`, with `append`) only if someone would later ask why.
+## 5. Test: `tested`
 
-## 3. Check
+Run every check that `built` named, the way it says, with nothing uncommitted. When it asks for a step that starts with `break`, really try: bad input, limits, the same thing twice, a failure halfway, the wrong person. If a check can't run, say why. It's shown to the person, never skipped quietly.
 
-Commit, then start the `checker` agent straight away. Give it the repository's path, the branch, and the record's id. **Don't explain or defend your work,** so it judges for itself. If you can't start it, stop, set `needs_you` and say so. Your own check doesn't count.
+## 6. Review and 7. Classify: the `checker` agent
 
-If it fails, fix the cause, keep the test that showed it, commit, and have it checked again. After three failures in a row, the person decides how to go on.
+Start it straight away. Give it the repository's path and the branch. **Don't explain or defend your work,** so it judges for itself. If you can't start it, stop, set `needs_you` and say so. Your own review doesn't count. When it passes, the rules rate the change.
+
+If a test or the review fails, fix the cause, keep the test that showed it, commit, and start again from `built`. After three failures, the person decides how to go on.
 
 **Only asked to check a change?** Start the checker, report what it found, and leave the branch alone.
 
-## 4. Decide
+## 8. Hand over: `hand_over`
 
-Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read. If confidence is low, what wasn't tested comes first. Then what changed and why, simple or risky and why, how it was proven, any flaw the checker let pass, its four lines, what couldn't be tested and how confident that leaves you, how to undo it, and what the person does: nothing, a once-over of the before and after, or a review, with where to look.
+Push the branch and open the pull request, following the repository's template. Start it with a note that takes a minute to read: what changed and why, how it was proven, any check that couldn't run, flaws the checker let pass, what's untested and how confident that leaves you, how to undo it, and where to look. If confidence is low, what's untested comes first.
 
-Then tell the person in a few lines, with the link, and call `status` for this change so its record is current. **They merge, never you.** If they send it back, go to step 2. If they say the risk was wrong, note it under "Decision" and propose a fix to the rules or the organization's list. When it's merged or dropped, call `status` with `done` and `decision`. Ask the person at most one short question for it.
+Then tell the person in a few lines, with the link. **They merge, never you.** Ask one question: what did they decide, and did it need a low, medium or high look? Don't mention Steno's rating before they answer. Save it with `hand_over`, then show them how it compares.
 
-**Outcomes make history useful.** When you learn how an earlier change went, add a dated line to its record: `Outcome: good so far`, with how long it has been live, or `Outcome: bad`, with what happened. When you fix a bug, mark the change that caused it bad, if it has a record.
+If they send it back, go to step 4. When you learn how an earlier change went badly, record the incident. If the change made a note in Steno wrong, correct it.
 
 ## Where things stand
 
-If the person asks, `status` with no input lists every open change. If you show a checklist in this session, use the four phases and update it as they change.
+If the person asks, `status` lists every open change. If you show a checklist in this session, use the phases and update it as they change.
 
-Never put passwords, keys or personal data in a record.
+Never put passwords, keys or personal data in anything you save.
