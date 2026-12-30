@@ -1,0 +1,74 @@
+"""One organization's database: a single SQLite file, brought up to date each time it's opened."""
+import contextlib
+import sqlite3
+from pathlib import Path
+
+# One entry per version, oldest first. Never edit one that has shipped: add another.
+VERSIONS = [(
+    """CREATE TABLE changes (
+        id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL,
+        started TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')))""",
+    """CREATE TABLE change_repositories (
+        change_id INTEGER NOT NULL REFERENCES changes(id),
+        repository TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        PRIMARY KEY (repository, branch))""",  # A branch belongs to one change, ever.
+    """CREATE TABLE proof (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        change_id INTEGER NOT NULL REFERENCES changes(id),
+        phase TEXT NOT NULL,
+        result TEXT NOT NULL CHECK (result IN ('passed', 'failed')),
+        saved_by TEXT NOT NULL,
+        commits TEXT NOT NULL,
+        content TEXT NOT NULL,
+        saved TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')))""",
+    "CREATE INDEX proof_by_change ON proof (change_id, phase, id)",
+    # Proof is a history. A correction is a new row, so nothing can be quietly rewritten.
+    "CREATE TRIGGER proof_stays BEFORE UPDATE ON proof BEGIN SELECT RAISE(ABORT, 'saved proof is never changed'); END",
+    "CREATE TRIGGER proof_kept BEFORE DELETE ON proof BEGIN SELECT RAISE(ABORT, 'saved proof is never deleted'); END",
+)]
+
+
+class DatabaseError(Exception):
+    """The database can't be used as it is. The message says why."""
+
+
+class Database:
+    def __init__(self, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.link = sqlite3.connect(path, timeout=10, isolation_level=None)
+        self.link.row_factory = sqlite3.Row
+        try:
+            self.link.execute("PRAGMA foreign_keys = ON")
+            self.update()
+        except BaseException:
+            self.link.close()
+            raise
+
+    def update(self):
+        with self.writing():
+            version = self.link.execute("PRAGMA user_version").fetchone()[0]
+            if version > len(VERSIONS):
+                raise DatabaseError("This database was made by a newer Steno. Update Steno first.")
+            for statements in VERSIONS[version:]:
+                for statement in statements:
+                    self.link.execute(statement)
+            self.link.execute(f"PRAGMA user_version = {len(VERSIONS)}")
+
+    @contextlib.contextmanager
+    def writing(self):
+        """All of it is saved, or none of it. Others wait their turn."""
+        self.link.execute("BEGIN IMMEDIATE")
+        try:
+            yield self.link
+        except BaseException:
+            self.link.execute("ROLLBACK")
+            raise
+        self.link.execute("COMMIT")
+
+    def rows(self, query, *values):
+        return self.link.execute(query, values).fetchall()
+
+    def close(self):
+        self.link.close()
