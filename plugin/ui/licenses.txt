@@ -1,0 +1,5 @@
+This folder is built from Steno's ui/ folder. It includes:
+
+- React and React DOM, MIT License, Copyright (c) Meta Platforms, Inc. and affiliates. https://github.com/facebook/react
+- Lucide icons, ISC License, Copyright (c) Lucide Contributors. https://lucide.dev/license
+- Inter, SIL Open Font License 1.1, Copyright (c) The Inter Project Authors. https://github.com/rsms/inter

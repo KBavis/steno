@@ -35,7 +35,7 @@ class PageTest(unittest.TestCase):
             with error:
                 return error.code, error.read().decode()
 
-    def say(self, qid, *choices, text="", path="/answer"):
+    def say(self, qid, *choices, text="", path="/api/answer"):
         code, said = self.call(path, {"id": qid, "choices": choices, "text": text, "by": "Sam"})
         self.assertEqual(code, 200, said)
         return json.loads(said)
@@ -49,11 +49,18 @@ class PageTest(unittest.TestCase):
 
     def test_only_this_computer_with_the_key(self):
         self.assertEqual(self.call("/")[0], 200)
-        for path, body, headers in (("/state", None, {"X-Steno-Key": "wrong"}), ("/state", None, {"X-Steno-Key": ""}), ("/state", None, {"Host": "evil.example"}),
-                                    ("/answer", {"id": "about", "text": "x", "by": "x"}, {"X-Steno-Key": "wrong"})):
+        for path, body, headers in (("/api/state", None, {"X-Steno-Key": "wrong"}), ("/api/state", None, {"X-Steno-Key": ""}), ("/api/state", None, {"Host": "evil.example"}),
+                                    ("/api/answer", {"id": "about", "text": "x", "by": "x"}, {"X-Steno-Key": "wrong"})):
             self.assertEqual(self.call(path, body, **headers)[0], 403)
         self.assertFalse((self.dir / "onboarding.json").exists())
-        self.assertEqual(self.call("/../flow.py")[0], 404)
+        self.assertEqual({self.call(path)[0] for path in ("/../flow.py", "/../README.md", "/%2e%2e/README.md", "//etc/passwd")}, {404})
+
+    def test_the_built_page_needs_nothing_from_outside(self):
+        built = self.call("/")[1]
+        for file in ("steno.js", "index.css"):
+            self.assertIn(f'"./{file}"', built)
+            self.assertEqual(self.call(f"/{file}")[0], 200)
+        self.assertNotIn("http", built + self.call("/index.css")[1])
 
     def test_answers_follow_the_same_rules_and_reach_the_settings(self):
         now = self.say("about", text="Acme --by Eve")
@@ -61,7 +68,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("- **organization:** Acme --by Eve", (self.dir / "settings.md").read_text(encoding="utf-8"))
         for body, words in (({"id": "may-read", "choices": ["maybe"], "by": "Sam"}, "not a choice"), ({"id": "may-read", "choices": ["anywhere"]}, "who answered"),
                             ({"id": "may-read", "choices": ["--draft"], "by": "Sam"}, "isn't a choice"), ({"choices": []}, "id")):
-            code, said = self.call("/answer", body)
+            code, said = self.call("/api/answer", body)
             self.assertEqual(code, 400)
             self.assertIn(words, said)
 
@@ -72,12 +79,16 @@ class PageTest(unittest.TestCase):
         self.assertEqual(f.run(["wait"])["do_now"], [])  # Handed out once.
         found = self.dir / "found.json"
         findings = [{"id": i["id"], "unknown": "everywhere", **({"system": "shop"} if i.get("per") else {})} for i in f.load_flow()["findings"]]
-        found.write_text(json.dumps({"systems": {"shop": {"name": "Shop", "repos": ["shop"]}}, "findings": findings}), encoding="utf-8")
+        found.write_text(json.dumps({"systems": {"shop": {"name": "Shop", "repos": ["shop"], "connections": [{"from": "shop", "to": "Post office", "what": "labels"}]}}, "findings": findings}), encoding="utf-8")
         f.run(["found", str(found)])
-        self.assertEqual(json.loads(self.call("/state")[1])["turn"], "claude")
+        now = json.loads(self.call("/api/state")[1])
+        self.assertEqual((now["turn"], now["systems"][0]["connections"][0]["to"]), ("claude", "Post office"))
+        found.write_text(json.dumps({"systems": {"shop": {"name": "Shop", "repos": ["shop"], "connections": [{"from": "elsewhere", "to": "x", "what": "y"}]}}}), encoding="utf-8")
+        with self.assertRaisesRegex(f.FlowError, "each connection is"):
+            f.run(["found", str(found)])
         f.run(["suggest", "picture", "--text", "One shop."])
-        self.assertEqual(json.loads(self.call("/state")[1])["suggestion"]["text"], "One shop.")
-        self.assertEqual(self.say("picture", text="There are two shops", path="/correct")["turn"], "claude")
+        self.assertEqual(json.loads(self.call("/api/state")[1])["suggestion"]["text"], "One shop.")
+        self.assertEqual(self.say("picture", text="There are two shops", path="/api/correct")["turn"], "claude")
         self.assertEqual(f.run(["wait"])["corrections"], {"picture": "There are two shops"})
         f.run(["suggest", "picture", "--text", "Two shops."])
         self.assertEqual(self.say("picture", text="Confirmed")["question"]["id"], "business")
@@ -91,7 +102,7 @@ class PageTest(unittest.TestCase):
         remember(db, "project", name="Speed")
         phases.start(db, "Faster page", {"acme/shop": "faster"})
         db.close()
-        lists = json.loads(self.call("/state")[1])["lists"]
+        lists = json.loads(self.call("/api/state")[1])["lists"]
         self.assertEqual((lists["project"][0]["name"], lists["change"][0]["phase"]), ("Speed", "Request"))
 
 

@@ -87,7 +87,8 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
 
 ```
 {
-  "systems": {"online-shop": {"name": "Online shop", "repos": ["shop-web", "shop-api"]}},
+  "systems": {"online-shop": {"name": "Online shop", "repos": ["shop-web", "shop-api"], "connections": [
+    {"from": "shop-web", "to": "shop-api", "what": "prices and orders"}, {"from": "shop-api", "to": "Payment provider", "what": "charges"}]}},
   "findings": [
     {"id": "hosting", "system": "online-shop", "text": "AWS, two functions and a database", "source": "shop-api/infra/stack.ts"},
     {"id": "merging-and-releasing", "system": "online-shop", "choice": "after-merge", "source": "shop-api/.github/workflows/deploy.yml"},
@@ -97,6 +98,7 @@ Files that usually hold secrets, such as `.env`, private keys and Terraform stat
 }
 ```
 
+- **`connections` draw the map on the setup page:** what each repo calls, in a few words, whether that's another repo or an outside service. Name repos as in `repos`. The details still go in `connects-to`.
 - **Every finding needs its source.** Something in `earlier_answers` counts, with the person as the source, unless the code says otherwise.
 - **If you can't tell, use `unknown`** and say where you looked. If you found part of it, put that in `text` with its source. Never fill a hole with a likely guess. The script lists a gap to add, and settings say plainly that it's unknown and what to do until someone knows.
 - **If sources disagree,** save what the running setup shows, and name the disagreement in the text.
@@ -137,7 +139,7 @@ Never confirm an entry on the person's behalf. They check the entries screen by 
 At `picture`, show everything on one screen, then ask what's wrong or missing:
 
 - A small table with a row for each system: its repos, where it runs, its database, its checks, and how it's released. With one system, use a short list instead.
-- How the systems connect, as a small drawing or one line for each connection.
+- How the systems connect, as a small drawing or one line for each connection. On the setup page, the map already shows this, so leave it out of the draft.
 - One line each for tickets, docs, projects, and who outside relies on the systems.
 - Repos that fit nowhere, and what you couldn't find.
 
