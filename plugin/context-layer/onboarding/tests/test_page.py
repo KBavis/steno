@@ -42,7 +42,7 @@ class PageTest(unittest.TestCase):
         return json.loads(said)
 
     def until_look(self):
-        for qid, choices, text in (("about", [], "Acme"), ("may-read", ["anywhere"], ""), ("off-limits", ["check-first"], ""), ("code", ["github"], "https://example.com/acme"),
+        for qid, choices, text in (("about", [], "Acme"), ("may-read", ["anywhere"], ""), ("off-limits", ["check-first"], ""), ("code", ["github"], "https://github.com/acme"),
                                    ("connect", ["nothing"], ""), ("tickets", ["fizzy"], ""), ("ticket-key", ["letters"], ""), ("projects", ["steno"], ""), ("conversations", ["none"], ""),
                                    ("targets", [], "99.9%"), ("limits-on-size", ["unknown"], ""), ("technology", [], "Elixir"), ("standards", [], "None"), ("approvals", [], "Sam")):
             now = self.say(qid, *choices, text=text)
@@ -75,6 +75,19 @@ class PageTest(unittest.TestCase):
             code, said = self.call("/api/answer", body)
             self.assertEqual(code, 400)
             self.assertIn(words, said)
+
+    def test_links_fit_the_chosen_host(self):
+        for qid, choices, text in (("about", [], "Acme"), ("may-read", ["anywhere"], ""), ("off-limits", ["nothing-else"], "")):
+            self.say(qid, *choices, text=text)
+        f.run(["answer", "code", "github", "--text", "https://github.com/acme/shop, not the old-shop one", "--by", "Sam"])  # Claude may add a note.
+        for choice, good, bad in (("github", "https://github.com/acme, https://github.com/orgs/acme/repositories\nhttps://github.com/acme/shop.git/ git@github.com:acme/shop.git, not the old-shop one",
+                                   ("https://bitbucket.org/acme/shop", "github.com.evil.example/acme", "https://github.com", "my repos", "https://github.com/acme/shop/pull/3")),
+                                  ("bitbucket", "https://bitbucket.org/acme/shop, https://bitbucket.org/acme/workspace/projects/WEB, https://bitbucket.org/acme/", ("https://github.com/acme/web", "acme"))):
+            for link in bad:
+                code, said = self.call("/api/answer", {"id": "code", "choices": [choice], "text": f"https://{choice}.{'com' if choice == 'github' else 'org'}/acme/ok, {link}"})
+                self.assertEqual(code, 400, link)
+                self.assertIn(f"{link}: Use a", json.loads(said)["error"])
+            self.say("code", choice, text=good)
 
     def test_claude_gets_its_jobs_and_the_person_checks_the_draft(self):
         self.assertEqual(self.until_look()["turn"], "claude")

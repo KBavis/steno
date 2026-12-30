@@ -6,8 +6,11 @@ export const split = (text: string) =>
   text.split(/[\n,;]+|\s+(?=https?:\/\/|git@|ssh:\/\/)/).map((t) => t.trim()).filter(Boolean)
 
 /** One field for each item, saved as one text with commas between them. */
-export function Rows({ label, example, text, onChange }: { label: string; example: string; text: string; onChange: (text: string) => void }) {
+type RowsProps = { label: string; example: string; help?: string; fits: (item: string) => boolean; text: string; onChange: (text: string) => void }
+
+export function Rows({ label, example, help, fits, text, onChange }: RowsProps) {
   const [rows, setRows] = useState(() => [...split(text), ''].slice(0, Math.max(split(text).length, 1)))
+  const [typing, setTyping] = useState(-1) // No complaints about a link that's still being typed.
   const list = useRef<HTMLDivElement>(null)
 
   const save = (next: string[], focus?: number) => {
@@ -35,17 +38,21 @@ export function Rows({ label, example, text, onChange }: { label: string; exampl
   return (
     <div className="field" role="group" aria-label={label} ref={list}>
       <span>{label}</span>
-      {rows.map((row, i) => (
+      {rows.map((row, i) => {
+        const wrong = i !== typing && split(row).some((item) => !fits(item))
+        return (
         <div key={i} className="row">
-          <input type="text" value={row} placeholder={i ? '' : example} aria-label={`${i + 1} of ${rows.length}`} spellCheck={false} autoCapitalize="off"
+          <input type="text" value={row} placeholder={i ? '' : example} aria-label={`${i + 1} of ${rows.length}`} aria-invalid={wrong} aria-describedby={wrong ? `wrong-${i}` : undefined} spellCheck={false} onFocus={() => setTyping(i)} onBlur={() => setTyping(-1)} autoCapitalize="off"
             onChange={(e) => save(rows.map((r, j) => (j === i ? e.target.value : r)))} onPaste={(e) => paste(e, i)} onKeyDown={(e) => key(e, i)} />
           {(rows.length > 1 || row) && (
             <button type="button" className="remove" aria-label={`Remove ${row || 'empty row'}`} title="Remove" onClick={() => save(rows.filter((_, j) => j !== i))}>
               <X size={16} />
             </button>
           )}
+          {wrong && <p id={`wrong-${i}`} className="error">{help}.</p>}
         </div>
-      ))}
+        )
+      })}
       <button type="button" className="link add" onClick={() => save([...rows, ''], rows.length)}>
         <Plus size={15} /> Add another
       </button>

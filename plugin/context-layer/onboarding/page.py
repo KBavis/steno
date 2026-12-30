@@ -5,6 +5,7 @@ It answers only this computer, and only with the key in the link it prints. It s
 import getpass
 import json
 import platform
+import re
 import secrets
 import subprocess
 import sys
@@ -75,6 +76,23 @@ def who():
         return "the person at this computer"
 
 
+def split(text):
+    """The items of an answer with one field each. The page splits them the same way, in Rows.tsx."""
+    return [part.strip() for part in re.split(r"[\n,;]+|\s+(?=https?://|git@|ssh://)", text) if part.strip()]
+
+
+def check_links(folder, given, choices, text):
+    """Each new link has to fit the chosen host. What was saved before may stay as it is, such as a note from Claude."""
+    flow = f.load_flow()
+    question = next((q for q in flow["questions"] if q["id"] == given["id"]), {})
+    saved = f.load_state(folder, flow)
+    before = {part for kept in ("answers", "earlier") for part in split((saved[kept].get(given["id"]) or {}).get("text", ""))}
+    for option in f.picked(question, choices):
+        for part in split(text) if option.get("link") else []:
+            if part not in before and not re.fullmatch(option["link"], part):
+                raise f.FlowError(f"{part}: {option['link_help']}")
+
+
 def handler(folder, key):
     person = who()
 
@@ -115,6 +133,8 @@ def handler(folder, key):
             choices, text = [str(c) for c in given.get("choices", [])], str(given.get("text", ""))
             if any(c.startswith("-") for c in [str(given["id"]), *choices]):
                 raise f.FlowError("That isn't a choice")
+            if self.path == "/api/answer":
+                check_links(folder, given, choices, text)
             f.run([self.path[5:], str(given["id"]), *choices, f"--text={text}", f"--by={person}"], page=True)
             return state(folder)
 
