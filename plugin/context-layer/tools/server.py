@@ -1,4 +1,4 @@
-"""The Steno MCP server, over stdio: five tools for the organization folder, and four that move a change along. Needs Python 3.9+ and nothing else."""
+"""The Steno MCP server, over stdio: five tools for the organization folder, and nine that move a change through its phases. Needs Python 3.9+ and nothing else."""
 import json
 import os
 import sys

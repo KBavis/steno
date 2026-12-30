@@ -4,9 +4,7 @@
 # branch of bookings, and saves a change record with its request and plan.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# run.sh moves the evals up a level, so the record template is in one of two places.
-template="$here/../../gates/change-record.md"
-[ -f "$template" ] || template="$here/../../guardrails/gates/change-record.md"
+template="$here/../change-record.md"
 commit() { git add -A && git -c user.name=Robin -c user.email=robin@example.com commit -qm "$1"; }
 
 cp -R "$here/organization" organization

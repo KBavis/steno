@@ -7,6 +7,8 @@ description: Test whether Steno's own skills behave as the owner expects, on a s
 
 Each eval gives an agent a small job on a made-up app, Tool Shed (no real users or data), where the right behavior is already known. Then it checks what the agent did. The agent also gets a small made-up organization folder, and a change to check comes with its request and plan already recorded.
 
+**These were written for the four-phase version,** and their results come from it. Where an eval says `simple` or `risky`, the new version rates `low`, `medium` or `high`, so expect some graders to need new wording before the next run.
+
 ## Run them
 
 - `./prove.sh` checks the answers themselves. It uses no model and takes seconds. Run it first, and after any edit to `sample-app/` or `changes/`.

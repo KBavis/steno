@@ -13,7 +13,7 @@ from database import Database  # noqa: E402,F401
 
 TOPICS = ("correctness", "privacy", "security", "reliability", "performance", "clean_code")
 RATINGS = ("low", "medium", "high")
-OUTCOMES = ("passed", "failed", "could not run")
+OUTCOMES = ("passed", "failed", "could not run", "needs a look")
 
 
 class Phase(NamedTuple):
@@ -23,17 +23,18 @@ class Phase(NamedTuple):
     code: bool = False  # Only counts for the exact commits it was saved for.
     can_fail: bool = False  # A failure sends the change back to Build.
     built: bool = True
+    may: tuple = ()  # What it can also say.
 
 
 PHASES = (
     Phase("Request", "person", ("request",)),
     Phase("Understand", "builder", ("found", "sources", "not_seen")),
-    Phase("Plan", "person", ("goal", "done_when", "edge_cases", "tests", "undo")),
+    Phase("Plan", "person", ("goal", "done_when", "plan", "files", "edge_cases", "tests", "undo", "rating"), may=("reasons",)),
     Phase("Build", "builder", ("summary", "extra_files"), code=True),
     Phase("Test", "script", ("checks",), code=True, can_fail=True),
-    Phase("Review", "reviewer", (*TOPICS, "untested"), code=True, can_fail=True),
-    Phase("Classify", "script", ("rating", "reasons"), code=True),
-    Phase("Hand over", "person", ("note", "decision", "reason"), code=True, can_fail=True),
+    Phase("Review", "reviewer", (*TOPICS, "untested", "summary", "confidence"), code=True, can_fail=True, may=("answers", "proof")),
+    Phase("Classify", "script", ("rating", "reasons"), code=True, may=("extra_testing", "could_merge_alone")),
+    Phase("Hand over", "person", ("decision", "reason"), code=True, can_fail=True, may=("call", "rating")),
     Phase("Release", "", (), built=False),
     Phase("Monitor", "", (), built=False),
 )
@@ -54,7 +55,7 @@ def start(db, title, branches):
             if link.execute("SELECT 1 FROM change_repositories WHERE repository = ? AND branch = ?", (repository, branch)).fetchone():
                 raise PhaseError(f"'{branch}' in {repository} already belongs to a change. Pick a new branch.")
         change = link.execute("INSERT INTO changes (title) VALUES (?)", (title,)).lastrowid
-        link.executemany("INSERT INTO change_repositories VALUES (?, ?, ?)", [(change, r, b) for r, b in branches.items()])
+        link.executemany("INSERT INTO change_repositories (change_id, repository, branch) VALUES (?, ?, ?)", [(change, r, b) for r, b in branches.items()])
     return change
 
 
@@ -119,12 +120,12 @@ def known(db, change, commits):
 
 def check(spec, content, result):
     """Whether the proof says everything its phase needs. It can't tell whether what it says is right."""
-    unknown = set(content) - set(spec.needs)
+    unknown = set(content) - set(spec.needs) - set(spec.may)
     empty = [need for need in spec.needs if not filled(content.get(need))]
     if unknown or empty:
         raise PhaseError(f"Proof for {spec.name} " + "; ".join(
             [f"says nothing about {', '.join(empty)}"] * bool(empty) + [f"has unknown parts: {', '.join(sorted(unknown))}"] * bool(unknown)) + ".")
-    if spec.name == "Classify" and content["rating"] not in RATINGS:
+    if "rating" in spec.needs and content["rating"] not in RATINGS:
         raise PhaseError(f"The rating is one of {', '.join(RATINGS)}.")
     if spec.name == "Test":
         checks = content["checks"]

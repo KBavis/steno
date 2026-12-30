@@ -14,7 +14,7 @@ CHECK = {"name": "tests", "outcome": "passed", "proof": "tests.log"}
 
 def content(phase):
     said = {need: f"Something about {need}." for need in BUILT[NAMES.index(phase)].needs}
-    return {**said, **({"checks": [CHECK]} if phase == "Test" else {"rating": "low"} if phase == "Classify" else {})}
+    return {**said, **({"checks": [CHECK]} if phase == "Test" else {"rating": "low"} if phase in ("Plan", "Classify") else {})}
 
 
 class PhasesTest(unittest.TestCase):

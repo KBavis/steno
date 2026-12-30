@@ -11,11 +11,13 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import tools  # noqa: E402
-from change import ALWAYS, Change  # noqa: E402
+from change import Change  # noqa: E402
+from phases import TOPICS  # noqa: E402
 from store import StoreError  # noqa: E402
 
 CHECK = HERE.parents[1] / "agentic-sdlc/change/run-check.sh"
 CHECKER = "steno:checker"
+NO = {name: {"answer": "no", "why": "Looked at every caller."} for name in tools.questions([{"file": "a", "kinds": [], "areas": []}])}
 
 
 class GatesTest(unittest.TestCase):
@@ -25,7 +27,7 @@ class GatesTest(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.org, self.repo = self.home / "org", self.home / "shop"
         self.org.mkdir()
-        (self.org / "settings.md").write_text("- **risky-files:** auth/*; *.sql\n", encoding="utf-8")
+        (self.org / "settings.md").write_text("- **risky-files:** billing/*\n\n## shop\n- **repos:** shop\n- **required-checks:** true\n", encoding="utf-8")
         patch = mock.patch.dict(os.environ, {"STENO_ORG_DIR": str(self.org), "HOME": str(self.home)})
         patch.start()
         self.addCleanup(patch.stop)
@@ -43,20 +45,46 @@ class GatesTest(unittest.TestCase):
         self.git("commit", "-qm", name)
 
     def tip(self):
-        return Change.find(self.repo, "fix/label").tip()
+        return tools.git(self.repo, "rev-parse", "HEAD")
 
-    def agree(self, risk="simple", **more):
-        return tools.agree(**{"title": "Fix the label", "request": "fix it", "goal": "A right label.", "done_when": "It reads Email",
-                              "risk": risk, "why": "Only text.", "person": "once-over", "plan": "One line.\n## Not a section", "undo": "Revert it",
-                              "repos": [str(self.repo)], "branch": "fix/label", **more})
+    def call(self, name, **given):
+        return tools.CALLS[name](**given)
 
-    def check(self, result="passed", risk="simple", run=True, **more):
-        start = tools.start_check(str(self.repo), "fix/label")
+    def change(self):
+        return Change.find(self.repo, "fix/label")
+
+    def ask(self, **more):
+        return self.call("request", **{"request": "fix it", "title": "Fix the label", "repos": [str(self.repo)], "branch": "fix/label", **more})["change"]
+
+    def agree(self, files=("a.js",), number=None):
+        number = number or self.ask()
+        self.call("understand", change=number, found="One label.", sources="a.js", not_seen="nothing", files=list(files))
+        self.call("agree", change=number, goal="A right label.", done_when="It reads Email", plan="One line.", files=list(files),
+                  edge_cases="None, it's text.", tests="Read it", undo="Revert it")
+        return number
+
+    def run_check(self, step="tests", command="true", place="tests"):
+        subprocess.run(["bash", CHECK, str(tools.folder(self.change(), "shop", place)), step, "--", *(["bash", "-c", command] if " " in command else [command])], cwd=self.repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def try_(self, **more):
+        number = self.change().id
+        self.call("built", change=number, summary="Changed the label.", **more)
+        self.run_check()
+        return self.call("tested", change=number)
+
+    def review(self, result="passed", run=True, **more):
+        self.call("start_review", repo=str(self.repo), branch="fix/label")
         if run:
-            subprocess.run(["bash", CHECK, start["save_proof_in"], "tests", "--", "true"], cwd=self.repo,
-                           check=True, stdout=subprocess.DEVNULL)
-        return tools.finish_check(str(self.repo), "fix/label", self.tip(), result, "reworded label", risk, "Only text.", more.pop("person", "nothing"), "All fine.",
-                                  **{**{part: "Not touched, text only." for part in ALWAYS}, "untested": "nothing", "confidence": "high", "confidence_why": "Its test ran.", **more})
+            self.run_check("promise", place="review")
+        return self.call("finish_review", **{"repo": str(self.repo), "branch": "fix/label", "commit": self.tip(), "result": result, "untested": "nothing",
+                         "confidence": "high, its test ran", "summary": "All fine.", "answers": NO, **{t: "Not touched, text only." for t in TOPICS}, **more})
+
+    def through_review(self, files=("a.js",)):
+        number = self.agree(files)
+        self.commit("a.js")
+        self.try_()
+        self.review()
+        return number
 
     def guard(self, tool, given, agent="", cwd=None):
         call = {"tool_name": tool, "tool_input": given, "cwd": str(cwd or self.repo), "agent_type": agent}
@@ -73,12 +101,15 @@ class GatesTest(unittest.TestCase):
         return self.guard("Bash", {"command": command}, **more)
 
     def test_nothing_is_built_before_a_yes(self):
+        commands = ("git commit -am x", "echo x > a.js", "cd .. && git -C shop commit -m x")
         self.assertEqual(self.edit(), "deny")
-        for command in ("git commit -am x", "echo x > a.js", "cd .. && git -C shop commit -m x"):
+        number = self.ask()
+        for command in commands:
             self.assertEqual(self.run_(command), "deny", command)
+        self.assertIn("still in Understand", self.reason)
         for command in ("git status", "git checkout -b other", "node --test > /dev/null", "ls > ../notes.txt"):
             self.assertEqual(self.run_(command), "pass", command)
-        self.agree()
+        self.agree(number=number)
         self.assertEqual((self.edit(), self.edit("new/deep/file.js"), self.run_("git commit -am x")), ("pass",) * 3)
 
     def test_a_yes_covers_one_branch_only(self):
@@ -89,7 +120,7 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(self.edit(), "deny")
         for branch in ("main", "bad name"):
             with self.assertRaises(StoreError):
-                self.agree(branch=branch)
+                self.ask(branch=branch)
 
     def test_a_worktree_shares_the_yes_and_a_throwaway_checkout_needs_none(self):
         self.agree()
@@ -99,137 +130,191 @@ class GatesTest(unittest.TestCase):
         for folder in ("two", "throwaway"):
             self.assertEqual(self.guard("Edit", {"file_path": str(self.home / folder / "a.js")}), "pass", folder)
 
-    def test_no_pull_request_without_a_passing_check_of_the_newest_commit(self):
-        create = ("gh pr create --fill", "gh api repos/acme/shop/pulls -f head=fix/label -f base=main",
-                  "gh pr create --head fix/label --title x", "glab mr create -s fix/label")
+    def test_no_pull_request_without_proof_for_the_newest_commit(self):
         tool = ("mcp__github__create_pull_request", {"owner": "acme", "repo": "shop", "head": "fix/label"})
 
         def everywhere(expected):
-            for command in create:
+            for command in ("gh pr create --fill", "gh api repos/acme/shop/pulls -f head=fix/label -f base=main", "glab mr create -s fix/label"):
                 self.assertEqual(self.run_(command), expected, command)
             self.assertEqual(self.guard(*tool, cwd=self.home), expected)
 
         everywhere("deny")
         self.agree()
         self.commit("a.js")
+        self.try_()
         everywhere("deny")
-        self.check("failed")
-        everywhere("deny")
-        self.check()
+        self.assertIn("Review, Classify", self.reason)
+        self.review()
         everywhere("pass")
         self.commit("a.js")
         everywhere("deny")
         self.assertEqual(self.run_("git push origin fix/label"), "deny")  # It would add an unchecked commit.
-        self.check()
+        self.try_()
+        self.review()
         self.assertEqual(self.run_("git push"), "pass")
         for command in ("gh pr list", "gh api repos/acme/shop/pulls", "gh pr view 3"):
             self.assertEqual(self.run_(command), "pass", command)
 
-    def test_only_the_checker_checks_and_it_changes_nothing(self):
+    def test_only_the_checker_reviews_and_it_changes_nothing(self):
         self.agree()
-        for name in ("start_check", "finish_check"):
+        for name in ("start_review", "finish_review"):
             tool = f"mcp__plugin_steno_steno__{name}"
-            self.assertEqual([self.guard(tool, {}, agent=a) for a in ("", "general-purpose", "checker", CHECKER)],
-                             ["deny", "deny", "deny", "pass"])
+            self.assertEqual([self.guard(tool, {}, agent=a) for a in ("", "general-purpose", "checker", CHECKER)], ["deny", "deny", "deny", "pass"])
         self.assertEqual(self.edit(agent=CHECKER), "deny")
 
-    def test_a_pass_needs_saved_proof_of_this_commit(self):
-        self.agree()
+    def test_checks_count_only_when_saved_for_this_exact_commit(self):
+        number = self.agree()
         self.commit("a.js")
-        with self.assertRaisesRegex(StoreError, "No saved check"):
-            self.check(run=False)
+        self.call("built", change=number, summary="Done.")
+        with self.assertRaisesRegex(StoreError, "shop: true"):
+            self.call("tested", change=number)
         (self.repo / "a.js").write_text("not committed", encoding="utf-8")
-        with self.assertRaisesRegex(StoreError, "No saved check"):
-            self.check()
+        self.run_check()
+        with self.assertRaisesRegex(StoreError, "clean folder"):
+            self.call("tested", change=number)
+        with self.assertRaisesRegex(StoreError, "None of the project"):
+            self.call("tested", change=number, could_not_run={"true": "It needs a database we don't have."})
 
-    def test_every_check_covers_privacy_security_reliability_and_performance(self):
+    def test_a_failed_or_unreliable_check_shows(self):
+        number = self.agree()
+        self.commit("a.js")
+        self.call("built", change=number, summary="Done.")
+        self.run_check()
+        self.run_check("flaky", "test -e ../flag || { touch ../flag; false; }")
+        self.run_check("lint", "false")
+        done = self.call("tested", change=number)
+        self.assertEqual((done["result"], {c["name"]: c["outcome"] for c in done["checks"]}["shop: false"]), ("failed", "failed"))
+        self.assertEqual(self.change().phase, "Build")
+
+    def test_a_key_in_the_code_fails_and_personal_data_is_shown(self):
+        self.agree(["a.js", "b.js"])
+        self.commit("a.js")
+        (self.repo / "b.js").write_text('mail("pat@realshop.com")\n', encoding="utf-8")
+        self.git("add", "-A"), self.git("commit", "-qm", "b")
+        self.assertEqual({c["name"]: c["outcome"] for c in self.try_()["checks"]}["no personal data added"], "needs a look")
+        (self.repo / "b.js").write_text('password = "' + "hunter2" * 2 + '"\n', encoding="utf-8")
+        self.git("commit", "-qam", "c")
+        done = self.try_()
+        self.assertEqual(done["result"], "failed")
+        self.assertNotIn("hunter2", json.dumps(done))
+
+    def test_files_outside_the_plan_are_explained(self):
+        number = self.agree()
+        self.commit("a.js"), self.commit("b.js")
+        with self.assertRaisesRegex(StoreError, "shop: b.js"):
+            self.call("built", change=number, summary="Done.")
+        self.call("built", change=number, summary="Done.", extra_files={"b.js": "It held the same label."})
+
+    def test_a_dangerous_file_has_to_be_in_the_plan(self):
         self.agree()
-        for part in (*ALWAYS, "untested"):
-            with self.assertRaisesRegex(StoreError, part):
-                self.check(**{part: " "})
-        self.check()
-        self.assertEqual(self.run_("gh pr create"), "pass")
-        change = Change.find(self.repo, "fix/label")
-        del change.rounds[-1]["privacy"]
-        change.save()
-        self.assertEqual(self.run_("gh pr create"), "deny")
-        self.assertIn("privacy", self.reason)
+        for name in ("src/login.js", "billing/total.js", "Dockerfile"):
+            self.assertEqual(self.edit(name), "deny", name)
+        number = self.agree(["a.js", "src/login.js"], self.change().id)
+        self.assertEqual(self.edit("src/login.js"), "pass")
+        self.commit("a.js"), self.commit("src/login.js")
+        with self.assertRaisesRegex(StoreError, "shop: break"):
+            self.try_()
+        self.run_check("break-in", "test 1 = 1")
+        self.assertEqual(self.call("tested", change=number)["result"], "passed")
 
-    def test_a_risky_file_needs_a_risky_yes(self):
-        self.agree()
-        self.assertEqual(self.edit("src/auth/login.js"), "deny")
-        self.commit("auth/login.js")  # Changed some other way.
-        self.assertEqual(self.check()["risk"], "risky")
-        self.assertEqual(self.run_("gh pr create"), "deny")
-        self.agree("risky")
-        self.assertEqual((self.edit("src/auth/login.js"), self.run_("gh pr create")), ("pass", "pass"))
-        with self.assertRaisesRegex(StoreError, "only goes up"):
-            self.agree("simple")
-
-    def test_the_checker_can_raise_the_risk(self):
+    def test_a_review_covers_everything(self):
         self.agree()
         self.commit("a.js")
-        self.assertIn("risky", self.check(risk="risky")["next"])
-        self.assertEqual(self.run_("gh pr create"), "deny")
+        self.try_()
+        for topic in TOPICS:
+            with self.assertRaisesRegex(StoreError, topic):
+                self.review(**{topic: " "})
+        with self.assertRaisesRegex(StoreError, "worst outcome"):
+            self.review(answers={})
+        self.git("checkout", "-q", "main"), self.git("checkout", "-q", "fix/label")
+        self.assertEqual(self.review()["result"], "passed")
 
-    def test_three_failures_in_a_row_stop_the_work(self):
+    def test_a_pass_needs_the_reviewers_own_proof(self):
         self.agree()
+        self.commit("a.js")
+        self.try_()
+        with self.assertRaisesRegex(StoreError, "No saved check"):
+            self.review(run=False)
+
+    def test_a_change_that_turns_out_riskier_needs_attempts_to_break_it(self):
+        self.agree()
+        self.commit("a.js")
+        self.try_()
+        worse = {**NO, "worst outcome": {"answer": "yes", "why": "Orders could go missing."}}
+        with self.assertRaisesRegex(StoreError, "break it"):
+            self.review(answers=worse)
+        self.run_check("break-orders", place="review")
+        self.review(answers=worse)
+        self.assertEqual(self.change().proof("Classify")["rating"], "high")
+
+    def test_the_rating_is_hidden_until_the_person_makes_their_own_call(self):
+        number = self.agree()
+        self.commit("a.js")
+        self.try_()
+        self.assertIn("hidden", self.review()["rating"])
+        with self.assertRaisesRegex(StoreError, "low, medium or high"):
+            self.call("hand_over", change=number, decision="merged", reason="Looks right")
+        done = self.call("hand_over", change=number, decision="merged", reason="Looks right", call="high")
+        self.assertEqual((done["steno_rated_it"]["rating"], self.call("status")["open"]), ("medium", []))  # No area map yet.
+        self.assertIn("too low", done["compared"])
+        self.assertEqual(self.edit(), "deny")
+
+    def test_sent_back_returns_to_build(self):
+        number = self.through_review()
+        self.run_("gh pr create")
+        self.assertIn("Merge it", self.call("status")["open"][0]["needs_you"])
+        self.call("hand_over", change=number, decision="sent back", reason="Wrong word", call="medium")
+        self.assertIn("4 of 10, Build", self.call("status", change=number)["phase"])
+        self.assertEqual(self.edit(), "pass")
+
+    def test_three_failures_stop_the_work_until_the_next_yes(self):
+        number = self.agree()
         self.commit("a.js")
         for _ in range(3):
             self.assertEqual(self.edit(), "pass")
-            self.check("failed")
+            self.try_()
+            done = self.review("failed")
+        self.assertIn("Stop", done["next"])
         self.assertEqual(self.edit(), "deny")
-        self.assertIn("Decide how to go on", tools.status()["open"][0]["status"])
-        self.agree()
+        self.agree(number=number)
         self.assertEqual(self.edit(), "pass")
 
-    def test_what_was_agreed_cannot_be_edited(self):
+    def test_what_was_saved_cannot_be_edited(self):
         self.agree()
-        saved = next((self.org / "gates").glob("*.json"))
-        self.assertEqual(self.guard("Write", {"file_path": str(saved)}), "deny")
-        for command in (f"echo {{}} > {saved}", f"cp x {saved}", f"sed -i s/a/b/ {saved}", f"python3 {HERE / 'tools.py'}",
-                        f"rm -r {self.org}/gates"):
+        saved = self.org / "gates/steno.db"
+        self.run_check()
+        log = next((self.org / "gates").rglob("*.log"))
+        self.assertEqual([self.guard("Write", {"file_path": str(p)}) for p in (saved, log, log.with_name("new.log"))], ["deny"] * 3)
+        for command in (f"echo x > {saved}", f"sqlite3 {saved} 'delete from changes'", f"rm {log}", f"python3 {HERE / 'tools.py'}", f"rm -r {self.org}/gates"):
             self.assertEqual(self.run_(command), "deny", command)
-        self.assertEqual(self.run_(f"cat {saved}"), "pass")
+        self.assertEqual(self.run_(f"cat {log}"), "pass")
 
-    def test_the_record_keeps_the_status_and_every_check(self):
-        record = self.agree()["record"]
+    def test_the_person_sees_the_files_and_a_rating_no_agent_wrote(self):
+        number = self.ask()
+        self.call("understand", change=number, found="x", sources="x", not_seen="x", files=["login.js"])
+        call = {"tool_name": "mcp__plugin_steno_steno__agree", "tool_input": {"change": number, "files": ["login.js"], "goal": "Sign in"}}
+        done = subprocess.run([sys.executable, HERE.parents[1] / "hooks/ask_person.py"], input=json.dumps(call), cwd=self.repo, capture_output=True, text=True, check=True)
+        reason = json.loads(done.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+        for text in ("Fix the label", "Files: login.js", "First rating: high. It can change who gets in", "Goal: Sign in"):
+            self.assertIn(text, reason)
+
+    def test_a_review_nobody_agreed_to_is_only_advice(self):
         self.commit("a.js")
-        self.check("failed")
-        self.check(untested="A slow bank. Try it in test.", confidence="low")
-        self.run_("gh pr create")
-        tools.status(str(self.repo), "fix/label")
-        body = tools.store().read(record)["body"]
-        for text in ("**Phase:** 4 of 4, Decide", "checked 2 times, last one passed; pull request opened", "**Needs you:** Look over the before and after, then merge it or send it back; Not tested: A slow bank",
-                     "**Privacy:** Not touched",
-                     "### Check 1 of shop: failed", "### Check 2 of shop: passed", "### Not a section", "**Asked:** fix it"):
-            self.assertIn(text, body)
-        tools.status(str(self.repo), "fix/label", done=True)
-        self.assertEqual(tools.status()["open"], [])
-
-    def test_the_record_says_whether_it_could_have_merged_alone(self):
-        for person, more, expected in (("nothing", {}, "yes, simple"), ("nothing", {"confidence": "low"}, "no, it needed a once-over"),
-                                       ("review", {}, "no, it needed a review")):
-            record = self.agree(person="nothing")["record"]
-            self.check(person=person, **more)
-            tools.status(str(self.repo), "fix/label", decision="Merged as is, after a look.")
-            body = tools.store().read(record)["body"]
-            self.assertIn(f"**Could have merged alone:** {expected}", body)
-        self.assertIn("**Kind:** reworded label", body)
+        start = self.call("start_review", repo=str(self.repo), branch="fix/label")
+        self.assertIn("advice", start["agreed"])
+        given = {"repo": str(self.repo), "branch": "fix/label", "commit": self.tip(), "result": "passed", "untested": "nothing", "confidence": "high", "summary": "Fine", "answers": NO}
+        self.assertFalse(self.call("finish_review", **given, **{t: "Text only, nothing else." for t in TOPICS})["saved"])
 
     def test_it_works_without_an_organization_folder(self):
-        with mock.patch.dict(os.environ):
+        with mock.patch.dict(os.environ), mock.patch("os.getcwd", return_value=str(self.repo)):
             del os.environ["STENO_ORG_DIR"]
             self.assertEqual(self.edit(), "deny")
-            self.assertIsNone(self.agree()["record"])
-            self.assertEqual(self.edit(), "pass")
-            self.commit("a.js")
-            self.check()
+            self.through_review()
             self.assertEqual(self.run_("gh pr create"), "pass")
-            self.assertEqual(self.guard("Write", {"file_path": str(self.repo / ".git/steno/x.json")}), "deny")
-            folder = tools.start_check(str(self.repo), "fix/label")["save_proof_in"]
-            self.assertEqual(self.run_(f"bash {CHECK} {folder} tests -- true", agent="steno:checker"), "pass")
-            self.assertEqual(self.guard("Write", {"file_path": f"{folder}/try.js"}, agent="steno:checker"), "pass")
+            self.assertEqual(self.guard("Write", {"file_path": str(self.repo / ".git/steno/steno.db")}), "deny")
+            place = tools.folder(self.change(), "shop", "review")
+            self.assertEqual(self.run_(f"bash {CHECK} {place} tests -- true", agent=CHECKER), "pass")
+            self.assertEqual(self.guard("Write", {"file_path": f"{place}/try.js"}, agent=CHECKER), "pass")
 
 
 if __name__ == "__main__":

@@ -1,69 +1,75 @@
-"""The four tools that move a change along. Claude Code asks the person before 'agree' runs, and only the
-checker agent may use 'start_check' and 'finish_check' (see gate.py)."""
-import datetime
+"""The tools that move a change through its phases. Claude Code asks the person before 'agree' and 'hand_over' run, and only
+the checker agent may use 'start_review' and 'finish_review' (see gate.py)."""
 import os
 import re
+import shlex
 from pathlib import Path
 
-from change import ALWAYS, MAIN, PHASES, STUCK, Change, every, folder_for, git, top
-from store import Store, StoreError, parse, sections, set_section
+from change import MAIN, STUCK, Change, base_of, facts, git, home_for, listed, name_of, phases, top
+from database import Database
+from decide import RATINGS, RuleError, decide, questions
+from phases import TOPICS, PhaseError
+from scan import scan
+from settings import Settings
+from store import StoreError
 
-TEMPLATE = Path(__file__).with_name("change-record.md")
 TEXT = {"type": "string"}
-RISK = {"enum": ["simple", "risky"]}
-LOOKS = ["nothing", "once-over", "review"]  # From least to most.
-LOOK = {"enum": LOOKS, "description": "What the person does before merging"}
-ASKS = {"nothing": "Merge it. Nothing in it needs a look", "once-over": "Look over the before and after, then merge it or send it back",
-        "review": "Review it properly, then merge it or send it back"}
+CHANGE = {"type": "integer", "description": "The change's number, from 'request'"}
+LIST = {"type": "array", "items": TEXT}
+REASONS = {"type": "object", "additionalProperties": TEXT}
 WHERE = {"repo": {**TEXT, "description": "Full path of the repository"}, "branch": TEXT}
+RUN = Path(__file__).resolve().parents[2] / "agentic-sdlc/change/run-check.sh"
 
 
-def schema(properties, *required):
-    return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
+def tool(name, description, properties, *required):
+    return {"name": name, "description": description, "inputSchema": {
+        "type": "object", "properties": properties, "required": list(required), "additionalProperties": False}}
 
 
 TOOLS = [
-    {"name": "agree", "description": "Ask the person to agree to a change before building it. They see this and press yes. "
-     "Needed before any edit, and again if the plan changes or turns out to be risky.",
-     "inputSchema": schema({
-         "title": TEXT, "request": {**TEXT, "description": "What they asked for, in their own words"},
-         "goal": {**TEXT, "description": "What you think they want, in a sentence or two"},
-         "done_when": {**TEXT, "description": "Results someone could observe"},
-         "risk": RISK,
-         "why": {**TEXT, "description": "Why it is simple or risky, in one or two lines"}, "person": LOOK,
-         "plan": {**TEXT, "description": "One or two lines for a simple change. For a risky one: what it touches, what "
-                  "depends on that, sources, what you couldn't see, what you're leaving alone, edge cases, and how each goal is proven"},
-         "undo": {**TEXT, "description": "How to undo it, and what that can't fix"},
-         "repos": {"type": "array", "items": TEXT, "minItems": 1, "description": "Full path of each repository it changes"},
-         "branch": {**TEXT, "description": "Its own branch, the same name in each repository"},
-         "record": {**TEXT, "description": "The id of its change record, if it already has one"}},
-         "title", "request", "goal", "done_when", "risk", "why", "person", "plan", "undo", "repos", "branch")},
-    {"name": "status", "description": "Where changes are. With no input, lists every open one: phase, what's done, what's left, "
-     "and what needs the person. With a repo and branch, also set needs_you when you stop to ask, or done when it's merged or dropped.",
-     "inputSchema": schema({**WHERE, "needs_you": TEXT, "done": {"type": "boolean"},
-                           "decision": {**TEXT, "description": "What the person decided, in one line: merged as is, asked for a change, or found "
-                                        "a problem; whether they looked; and if the rating was wrong, which way and why"}})},
-    {"name": "start_check", "description": "Only for the checker agent. Starts a check, and gives what was agreed and where to save proof.",
-     "inputSchema": schema({**WHERE, "record": TEXT}, "repo", "branch")},
-    {"name": "finish_check", "description": "Only for the checker agent. Saves the result of a check.",
-     "inputSchema": schema({
-         **WHERE, "commit": {**TEXT, "description": "The full id of the commit you checked"},
-         "result": {"enum": ["passed", "failed"]}, "risk": RISK, "person": LOOK,
-         "kind": {**TEXT, "description": "The kind of change, in a few plain words, such as 'reworded label' or 'new page'"},
-         "why": {**TEXT, "description": "Why the finished change is simple or risky"},
-         "summary": {**TEXT, "description": "Markdown: each result that was promised and its proof, what you tried, "
-                     "what you skipped and why, and problems found"},
-         **{part: {**TEXT, "description": f"One line on {part}: what you considered, and why it does or doesn't apply"} for part in ALWAYS},
-         "untested": {**TEXT, "description": "One line: what couldn't be tested, and how to check it. 'nothing' if everything was"},
-         "confidence": {"enum": ["high", "medium", "low"], "description": "How sure you are that it will work, as checker.md defines it"},
-         "confidence_why": {**TEXT, "description": "One or two lines: what that rests on, and what would raise it, such as something the person could look up"}},
-         "repo", "branch", "commit", "result", "kind", "risk", "why", "person", "summary", *ALWAYS, "untested", "confidence", "confidence_why")},
+    tool("request", "Phase 1. Save what the person asked for, before looking into it. Gives the change its number.",
+         {"request": {**TEXT, "description": "Their own words, unedited"}, "title": TEXT,
+          "repos": {**LIST, "minItems": 1, "description": "Full path of each repository it will probably change"},
+          "branch": {**TEXT, "description": "A new branch for it, the same name in each repository"}}, "request", "title", "repos", "branch"),
+    tool("understand", "Phase 2. Save what you found out. Returns what Steno knows about the files, and a first rating.",
+         {"change": CHANGE, "found": {**TEXT, "description": "What the change touches, what depends on that, and any conflict with a rule or past decision"},
+          "sources": {**TEXT, "description": "Where you saw it: files, entries, links"},
+          "not_seen": {**TEXT, "description": "What you couldn't see or don't know, or 'nothing'"},
+          "files": {**LIST, "minItems": 1, "description": "Files you expect to change, from the top of the repository. With several repositories: 'owner/name: path'"}},
+         "change", "found", "sources", "not_seen", "files"),
+    tool("agree", "Phase 3. Ask the person to agree to the plan. They see it and press yes. Nothing can be edited before that. "
+         "Use it again if the plan changes.",
+         {"change": CHANGE, "goal": {**TEXT, "description": "What you think they want, in a sentence or two"},
+          "done_when": {**TEXT, "description": "Results someone could observe"},
+          "plan": {**TEXT, "description": "One or two lines for a simple change. More when more can go wrong, with what you're leaving alone and assuming"},
+          "files": {**LIST, "minItems": 1, "description": "Every file it will change, written as in 'understand'"},
+          "edge_cases": {**TEXT, "description": "Or why there are none"}, "tests": {**TEXT, "description": "How each result will be proven"},
+          "undo": {**TEXT, "description": "How to undo it, and what that can't fix"}},
+         "change", "goal", "done_when", "plan", "files", "edge_cases", "tests", "undo"),
+    tool("built", "Phase 4. Save that the newest commit is ready to test. Says which checks are needed and how to run them.",
+         {"change": CHANGE, "summary": {**TEXT, "description": "What you built, in a few lines"},
+          "extra_files": {**REASONS, "description": "Why each changed file that the plan didn't name was needed"}}, "change", "summary"),
+    tool("tested", "Phase 5. Read the saved checks of the newest commit, and look for keys and personal data in it.",
+         {"change": CHANGE, "could_not_run": {**REASONS, "description": "Each needed check that couldn't run, and why"}}, "change"),
+    tool("start_review", "Phase 6, only for the checker agent. Gives what was agreed, the commits to compare, and the questions to answer.", WHERE, "repo", "branch"),
+    tool("finish_review", "Phase 6, only for the checker agent. Saves the review. If it passed, the rules then rate the change (phase 7).",
+         {**WHERE, "commit": {**TEXT, "description": "The full id of the commit you reviewed"}, "result": {"enum": ["passed", "failed"]},
+          **{t: {**TEXT, "description": f"One line on {t.replace('_', ' ')}: what you considered, and why it does or doesn't apply"} for t in TOPICS},
+          "untested": {**TEXT, "description": "What couldn't be tested, and how to check it. 'nothing' if everything was"},
+          "confidence": {**TEXT, "description": "high, medium or low, as checker.md defines it, and what that rests on"},
+          "summary": {**TEXT, "description": "Each promised result and its proof, what you tried, and problems found"},
+          "answers": {"type": "object", "description": "For each question from 'start_review'", "additionalProperties": {
+              "type": "object", "properties": {"answer": {"enum": ["yes", "no", "unsure"]}, "why": TEXT}, "required": ["answer", "why"]}}},
+         "repo", "branch", "commit", "result", *TOPICS, "untested", "confidence", "summary"),
+    tool("hand_over", "Phase 8. Save what the person decided, in their words. They confirm it. Dropping works in any phase.",
+         {"change": CHANGE, "decision": {"enum": ["merged", "sent back", "dropped"]}, "reason": {**TEXT, "description": "Theirs, not yours"},
+          "call": {"enum": list(RATINGS), "description": "How closely THEY think it needed looking at. Ask before showing Steno's rating"}}, "change", "decision", "reason"),
+    tool("status", "Where changes stand. With no input, every open one. With a change, all its phases. Set needs_you when you stop to ask.",
+         {"change": CHANGE, "needs_you": {**TEXT, "description": "What you need from the person, or empty once it's answered"}}),
 ]
 
 
-def today():
-    return str(datetime.date.today())
-
+# Finding things
 
 def repository(path):
     repo = top(path) if Path(path).is_absolute() else None
@@ -72,217 +78,287 @@ def repository(path):
     return repo
 
 
-def store():
-    folder = os.environ.get("STENO_ORG_DIR")
-    return Store(folder) if folder else None
+HOMES = []  # Without an organization folder: the repositories this session has worked in.
 
 
-# What a person reads
-
-def most(looks):
-    return max(looks, key=LOOKS.index)
+def homes():
+    return list(dict.fromkeys(h for h in [home_for(top(os.getcwd())), *HOMES] if h))
 
 
-def siblings(change):
-    """The same change in its other repositories."""
-    if not change.data.get("record"):
-        return [change]
-    return [c for c in every(change.file.parent) if c.data.get("record") == change.record and c.branch == change.branch] or [change]
-
-
-def describe(change):
-    """The status, in the same layout for every change."""
-    parts = siblings(change)
-    phase = min((c.phase for c in parts), key=PHASES.index)
-    agreed, checked = change.agreed[-1] if change.agreed else None, [r for c in parts for r in c.rounds]
-    done = [f"you agreed on {agreed['date']}" if agreed else "nobody has agreed to it yet"]
-    if checked:
-        done.append(f"checked {len(checked)} time{'s' * (len(checked) > 1)}, last one {checked[-1]['result']}")
-    if any(c.pull_request for c in parts):
-        done.append("pull request opened")
-    left = {"Build": "building and checking, then the pull request", "Check": "checking, then the pull request",
-            "Decide": "your decision" if any(c.pull_request for c in parts) else "the pull request, then your decision"}[phase]
-    asks = [c.needs_you for c in parts if c.needs_you]
-    if not asks and phase == "Decide" and any(c.pull_request for c in parts):
-        asks = [ASKS[most(r["person"] for r in checked)]]
-        asks += [f"Not tested: {' '.join(c.rounds[-1]['untested'].split())}" for c in parts if c.rounds and c.rounds[-1]["confidence"] == "low"]
-    context = f"{agreed['goal']} {agreed['risk'].capitalize()}: {agreed['why']}" if agreed else "Only being checked."
-    return "\n".join([
-        f"- **Phase:** {PHASES.index(phase) + 2} of 4, {phase}",
-        f"- **Done:** {'; '.join(done)}", f"- **Left:** {left}",
-        f"- **Needs you:** {'; '.join(asks) or 'nothing'}", f"- **Context:** {' '.join(context.split())}",
-        f"- **Where:** {', '.join(c.repo for c in parts)}, branch `{change.branch}`"])
-
-
-def write_record(change, section=None, text=None):
-    """Keep the record's status current, and add to one of its sections."""
-    kept = store()
-    if not kept or not change.data.get("record"):
-        return
-    with kept.lock():
-        entry = kept.find(change.record)
-        body = set_section(entry["body"], "Status", describe(change), False)
-        if section:
-            old = next((t for h, t in sections(body) if h and h.split(". ")[-1] == section), "")
-            body = set_section(body, section, text, not old.startswith("_Not filled in yet"))
-        entry["body"] = body
-        kept.save(entry, "Steno")
-
-
-def quiet(text):
-    """Keep a '## ' line in someone's text from becoming a section of the record."""
-    return re.sub(r"^## ", "### ", text.strip(), flags=re.M)
-
-
-# The tools
-
-def agree(title, request, goal, done_when, risk, why, person, plan, undo, repos, branch, record=None):
-    places = [repository(r) for r in repos]
-    if branch in MAIN or git(places[0], "check-ref-format", "--branch", branch) != branch:
-        raise StoreError("Give the change a branch of its own, not the main one.")
-    found = [Change.find(r, branch) or Change.new(r, branch, title) for r in places]
-    if any(c.risk == "risky" for c in found) and risk != "risky":
-        raise StoreError("This was already agreed as risky, and risk only goes up.")
-    if any(c.done or c.pull_request and c.title != title for c in found):
-        raise StoreError("That branch was used for another change. Pick a new one.")
-    deal = {"date": today(), "request": request, "goal": goal, "done_when": done_when, "risk": risk, "why": why, "person": person,
-            "plan": plan, "undo": undo}
-    record = record or next((c.data["record"] for c in found if c.data.get("record")), None)
-    first = not any(c.agreed for c in found)
-    kept = store()
-    if kept and not record:
-        _, body = parse(TEMPLATE.read_text(encoding="utf-8"))
-        record = kept.record(body, title=title, pillar="history", kind="change", source="asked in chat", by="Steno")["id"]
-    for change, repo in zip(found, places):
-        change.data.update(title=title, path=str(repo), record=record, failed=0, needs_you="")
-        if change.phase == "Decide" and not change.pull_request and change.stop_pull_request():
-            change.data["phase"] = "Build"
-        change.agreed.append(deal)
-        change.save()
-    write_record(found[0], "Request", f"- **Asked:** {quiet(request)}\n- **Agreed:** yes, {today()}\n- **Goal:** {quiet(goal)}\n"
-                 f"- **Done when:** {quiet(done_when)}")
-    write_record(found[0], "Plan", ("" if first else f"### Changed {today()}\n\n") +
-                 f"- **Risk:** {risk}. {quiet(why)}\n- **You do:** {person}\n- **Undo:** {quiet(undo)}\n\n{quiet(plan)}")
-    return {"agreed": True, "branch": branch, "record": record, "next": f"Build it on '{branch}'."}
-
-
-def one(repo, branch):
-    place = repository(repo)
-    change = Change.find(place, branch)
+def one(number):
+    change = next(filter(None, (Change.get(home, number) for home in homes())), None)
     if not change:
-        raise StoreError(f"There is no change on '{branch}' in {place.name}.")
+        raise StoreError(f"There is no change {number} here." + ("" if Settings().folder else " Without an organization folder, work from the repository itself."))
+    if change.value("closed"):
+        raise StoreError(f"Change {number} was {change.value('closed')}. Start a new one with 'request'.")
     return change
 
 
-def alone(change):
-    """Whether it could have merged without a person. Only noted, so the rules can be judged later: nothing merges alone."""
-    if not change.rounds:
-        return "no, it wasn't checked"
-    last = change.rounds[-1]
-    for wrong, reason in ((last["result"] != "passed", "its last check failed"), (last["commit"] != change.tip() and change.tip(), "it changed after its last check"),
-                          ("risky" in (last["risk"], change.risk), "it's risky"), (last["person"] != "nothing", f"it needed a {last['person']}"),
-                          (last["confidence"] == "low", "something that matters wasn't tested")):
-        if wrong:
-            return f"no, {reason}"
-    return "yes, simple, passed, and nothing for a person to look at"
+def save(change, phase, content, result="passed"):
+    by = next(p.by for p in phases.PHASES if p.name == phase)
+    return phases.save(change.db, change.id, phase, by, content, change.tips(), result)
 
 
-def status(repo=None, branch=None, needs_you=None, done=None, decision=None):
-    if bool(repo) != bool(branch):
-        raise StoreError("Give both the repo and the branch, or neither.")
-    if repo:
-        change = one(repo, branch)
-        if needs_you is not None:
-            change.data["needs_you"] = " ".join(needs_you.split())
-        if done is not None:
-            change.data["done"] = done
-        change.save()
-        write_record(change)
-        if decision:
-            write_record(change, "Decision", f"- **Decided {today()}:** {quiet(decision)}\n- **Could have merged alone:** {alone(change)}\n"
-                         f"- **Outcome {today()}:** unknown")
-        return {"title": change.title, "status": describe(change), "record": change.data.get("record")}
-    kept = store()
-    here = top(os.getcwd())
-    folder = kept.root / "gates" if kept else here and folder_for(here)
-    seen, out = set(), []
-    for change in every(folder) if folder else []:
-        key = (change.data.get("record") or change.file, change.branch)
-        if not change.done and key not in seen:
-            seen.add(key)
-            out.append({"title": change.title, "status": describe(change), "record": change.data.get("record")})
-    return {"open": out}
+def named(change, files):
+    """The files by repository, always written 'owner/name: path'."""
+    found = {name: [] for name in change.places}
+    for file in files:
+        name, colon, path = file.partition(": ")
+        name, path = (name, path) if colon else (next(iter(found)), file)
+        if name not in found or not colon and len(found) > 1:
+            raise StoreError(f"Write '{file}' as 'owner/name: path', with one of: {', '.join(found)}.")
+        path = os.path.normpath(path.strip())
+        if path.startswith(("/", "..")):
+            raise StoreError(f"Give '{file}' from the top of its repository.")
+        found[name].append(path)
+    return found
 
 
-def evidence(change):
-    """Proof goes beside the record, in a folder for each check."""
-    kept = store()
-    home = change.file.with_suffix(".evidence")
-    if kept and change.data.get("record"):
-        home = kept.find(change.record)["path"].with_suffix(".evidence")
-    return home / re.sub(r"[^\w.-]+", "-", change.repo) / f"round-{len(change.rounds) + 1}"
+def first_rating(change, files):
+    found = [entry for name, paths in named(change, files).items() for entry in facts.planned(change.db, name, paths, listed())]
+    return found, decide(found)
 
 
-def start_check(repo, branch, record=None):
-    place = repository(repo)
-    change = Change.find(place, branch) or Change.new(place, branch, git(place, "log", "-1", "--format=%s", branch) or branch)
-    if not change.tip():
-        raise StoreError(f"There is no branch '{branch}' in {place.name}.")
-    if record and not change.data.get("record"):
-        store() and store().find(record)
-        change.data["record"] = record
-    change.data.update(phase="Check", path=str(place))
-    change.save()
-    write_record(change)
-    folder = evidence(change)
-    folder.mkdir(parents=True, exist_ok=True)
-    return {"title": change.title, "agreed": change.agreed[-1] if change.agreed else "Nobody agreed to a plan with Steno. "
-            "Use the record, or the request you were given.", "record": change.data.get("record"),
-            "base": change.base(), "commit": change.tip(), "risky_files": change.risky_files(),
-            "earlier_rounds": change.rounds, "save_proof_in": str(folder)}
+def folder(change, name, step):
+    """Where proof is saved: outside every repository's own files, in a folder for each change."""
+    slug = re.sub(r"[^\w.-]+", "-", f"{change.id}-{change.title}".lower())[:60].strip("-.")
+    return change.home / f"{slug}.evidence" / re.sub(r"[^\w.-]+", "-", name) / step
 
 
-def proof(folder, commit):
-    """Whether run-check.sh saved a passing check of exactly this commit here."""
-    for log in Path(folder).glob("*.log"):
+def logs(place, commit):
+    """What run-check.sh saved for one commit with nothing uncommitted: (step, command, exit code)."""
+    found = []
+    for log in sorted(Path(place).glob("*.log"), key=lambda p: p.stat().st_mtime_ns):
         text = log.read_text(encoding="utf-8", errors="replace")
-        if re.search(rf"^commit:  {commit}$", text, re.M) and re.search(r"^exit code: 0\s*\Z", text, re.M):
-            return True
-    return False
+        head = re.match(r"command: (.*)\ncommit:  (.*)\n", text)
+        end = re.search(r"^exit code: (\d+)\s*\Z", text, re.M)
+        if head and head[2] == commit:
+            found.append((log.stem, " ".join(shlex.split(head[1])), int(end[1]) if end else None))
+    return found
 
 
-def finish_check(repo, branch, commit, result, kind, risk, why, person, summary, untested, confidence, confidence_why, **lines):
-    empty = [part for part in ALWAYS if len(lines.get(part, "").split()) < 3]
-    if empty or not untested.strip():
-        raise StoreError(f"Every check needs a short line, with a reason, on: {', '.join(empty or ['untested'])}.")
-    change = one(repo, branch)
-    if change.phase != "Check":
-        raise StoreError("Use start_check first.")
-    if commit != change.tip():
-        raise StoreError(f"The branch is at {change.tip()}, not {commit}. Check the newest commit.")
-    folder = evidence(change)
-    if result == "passed" and not proof(folder, commit):
-        raise StoreError(f"No saved check in {folder} passed on this commit with a clean folder. Run one with run-check.sh.")
-    if change.risk == "risky" or change.risky_files():
-        risk = "risky"
-    person = most([person, "once-over" if confidence == "low" else "nothing", *(a["person"] for a in change.agreed[-1:])])
-    number = len(change.rounds) + 1
-    change.rounds.append({"date": today(), "commit": commit, "result": result, "kind": kind, "risk": risk, "why": why, "person": person, "summary": summary,
-                          "untested": untested, "confidence": confidence, "confidence_why": confidence_why, **{part: lines[part] for part in ALWAYS}, "evidence": str(folder)})
-    passed = result == "passed"
-    change.data.update(phase="Decide" if passed else "Build", failed=0 if passed else change.failed + 1, needs_you="")
-    problem = change.stop_pull_request() if passed and change.agreed else ""
-    if change.failed >= STUCK:
-        change.data["needs_you"] = f"{change.failed} checks in a row failed. Decide how to go on"
-    elif problem:
-        change.data["needs_you"] = "It turned out to be risky. Agree to that, or change the plan"
-    change.save()
-    write_record(change, "Checks", f"### Check {number} of {change.repo}: {result}\n\n- **Kind:** {quiet(kind)}\n- **Commit:** `{commit}`\n- **Risk:** {risk}. {quiet(why)}\n- **You do:** {person}\n"
-                 + "".join(f"- **{part.capitalize()}:** {quiet(lines[part])}\n" for part in ALWAYS) +
-                 f"- **Couldn't be tested:** {quiet(untested)}\n- **Confidence:** {confidence}. {quiet(confidence_why)}\n- **Proof:** `{folder}`\n\n{quiet(summary)}")
-    return {"saved": True, "result": result, "risk": risk, "next": problem or change.needs_you or
-            ("The pull request can be opened. Its note starts with what wasn't tested." if passed and confidence == "low" else
-             "The pull request can be opened." if passed else "It goes back to be fixed.")}
+# The phases
+
+def request(request, title, repos, branch):
+    places = [repository(r) for r in repos]
+    if branch in MAIN or git(places[0], "check-ref-format", "--branch", branch) != branch:
+        raise StoreError("Give the change a branch of its own, not the main one.")
+    if len(places) > 1 and not Settings().folder:
+        raise StoreError("A change across several repositories needs an organization folder. Run onboarding first, or make one change for each.")
+    change = Change.find(places[0], branch)
+    if change:
+        if change.value("closed") or set(change.places) != {name_of(p) for p in places}:
+            raise StoreError("That branch was used for another change. Pick a new one.")
+    else:
+        home = home_for(places[0])
+        if not Settings().folder:
+            HOMES.insert(0, home)
+        db = Database(home / "steno.db")
+        number = phases.start(db, title, {name_of(p): branch for p in places})
+        with db.writing() as link:
+            link.executemany("UPDATE change_repositories SET path = ? WHERE change_id = ? AND repository = ?", [(str(p), number, name_of(p)) for p in places])
+        change = Change.get(home, number)
+    return {"change": change.id, "phase": save(change, "Request", {"request": request}), "next": "Look into it, then call 'understand'."}
 
 
-CALLS = {"agree": agree, "status": status, "start_check": start_check, "finish_check": finish_check}
+def understand(change, found, sources, not_seen, files):
+    change = one(change)
+    known, rating = first_rating(change, files)
+    save(change, "Understand", {"found": found, "sources": sources, "not_seen": not_seen})
+    return {"known_about_the_files": known, "first_rating": rating, "next": "Settle anything open with the person, then call 'agree'."}
+
+
+def agree(change, goal, done_when, plan, files, edge_cases, tests, undo):
+    change = one(change)
+    _, rating = first_rating(change, files)
+    files = [f"{name}: {path}" for name, paths in named(change, files).items() for path in paths]
+    save(change, "Plan", {"goal": goal, "done_when": done_when, "plan": plan, "files": files, "edge_cases": edge_cases, "tests": tests,
+                          "undo": undo, "rating": rating["rating"], "reasons": rating["reasons"]})
+    change.set(needs_you="")
+    branch = next(iter(change.places.values()))["branch"]
+    return {"agreed": True, "first_rating": rating["rating"], "extra_testing": rating["extra_testing"], "next": f"Build it on '{branch}', commit, then call 'built'."}
+
+
+def built(change, summary, extra_files=None):
+    change = one(change)
+    plan = change.proof("Plan")
+    if not plan:
+        raise StoreError(f"The change is still in {change.phase}.")
+    extra_files, changed = {k.partition(": ")[2] or k: v for k, v in (extra_files or {}).items()}, change.files()
+    if not any(changed.values()):
+        raise StoreError("Nothing has been committed on its branch yet.")
+    more = {f"{name}: {f['path']}": extra_files.get(f["path"], "") for name, files in changed.items() for f in files if f"{name}: {f['path']}" not in plan["files"]}
+    if not all(len(why.split()) >= 3 for why in more.values()):
+        raise StoreError(f"The plan didn't name these files. Say in extra_files why each was needed, or undo them: {', '.join(k for k, v in more.items() if len(v.split()) < 3)}")
+    save(change, "Build", {"summary": summary, "extra_files": more or "none"})
+    return {"checks": {name: {"run_from": p["path"], "needed": needed(change, name), "run_each_with":
+                              f"bash {RUN} {shlex.quote(str(folder(change, name, 'tests')))} <step-name> -- <command>"} for name, p in change.places.items() if changed[name]},
+            "next": "Run every check with a clean folder, then call 'tested'."}
+
+
+def needed(change, name):
+    """The checks this repository must have, from the organization's settings, and tries to break a dangerous change."""
+    return (Settings().for_repo("required-checks", name) or ["all the project's own checks and tests"]) + \
+        ["a step whose name starts with 'break': real attempts to make it fail"] * extra(change)
+
+
+def extra(change):
+    plan = change.proof("Plan") or {}
+    return plan.get("rating") == "high" or any(r["rule"] == "past incident" for r in plan.get("reasons", []))
+
+
+def tested(change, could_not_run=None):
+    change, reasons = one(change), could_not_run or {}
+    if not change.proof("Build"):
+        raise StoreError(f"The change is still in {change.phase}. Call 'built' for the newest commit first.")
+    checks, tips, touched, missing = [], change.tips(), {n: f for n, f in change.files().items() if f}, []
+    for name in touched:
+        place, before = folder(change, name, "tests"), change.base(name)
+        ran, old = {}, {command: code for _, command, code in logs(place, before)}
+        for step, command, code in logs(place, tips[name]):
+            ran.setdefault(command, []).append((step, code))
+        for command, runs in ran.items():
+            codes = [code for _, code in runs]
+            outcome, note = ("passed", "") if not any(codes) and None not in codes else \
+                ("needs a look", ". It failed, then passed, so it isn't reliable") if codes[-1] == 0 else \
+                ("needs a look", ". It fails without this change too") if old.get(command) else ("failed", "")
+            checks.append({"name": f"{name}: {command}", "outcome": outcome, "proof": f"{place}/{runs[-1][0]}.log{note}"})
+        wanted = Settings().for_repo("required-checks", name)
+        left = [w for w in wanted if " ".join(shlex.split(w)) not in ran]
+        if extra(change) and not any(s.startswith("break") for r in ran.values() for s, _ in r):
+            left.append("break")
+        if not ran and not left:
+            left.append("tests")
+        for check in left:
+            if len(reasons.get(check, "").split()) < 3:
+                missing.append(f"{name}: {check}")
+            else:
+                checks.append({"name": f"{name}: {check}", "outcome": "could not run", "proof": reasons[check]})
+    if missing:
+        raise StoreError(f"No saved run on the newest commit with a clean folder: {'; '.join(missing)}. Run each with run-check.sh, or say in could_not_run why it can't.")
+    if not any(c["outcome"] != "could not run" for c in checks):
+        raise StoreError("None of the project's checks ran. Get at least one to run, or ask the person how to go on.")
+    checks += scan([f for files in touched.values() for f in files])
+    ok = all(c["outcome"] != "failed" for c in checks)
+    save(change, "Test", {"checks": checks}, "passed" if ok else "failed")
+    return {"result": "passed" if ok else "failed", "checks": checks, "next": "Start the 'checker' agent." if ok else stuck(change) or "Fix it, commit, and call 'built' again."}
+
+
+def stuck(change):
+    if change.failures() < STUCK:
+        return ""
+    change.set(needs_you=f"{change.failures()} checks have failed. Decide how to go on")
+    return "Stop. Tell the person what keeps failing, and ask with 'agree' how to go on."
+
+
+# The review, by another agent. Without an agreed change it only gives advice, and nothing is saved.
+
+def facts_of(change=None, repo=None, branch=None):
+    if change:
+        return [e for name, place in change.places.items() for e in facts.collect(change.db, name, place["path"], change.base(name), change.tips()[name], listed())]
+    home = home_for(repo)
+    db = Database(home / "steno.db") if (home / "steno.db").is_file() else Database(":memory:")
+    return facts.collect(db, name_of(repo), repo, base_of(repo, branch), git(repo, "rev-parse", f"refs/heads/{branch}"), listed())
+
+
+def start_review(repo, branch):
+    repo = repository(repo)
+    change = Change.find(repo, branch)
+    if not base_of(repo, branch):
+        raise StoreError(f"There is no branch '{branch}' in {repo.name} that started from the main one.")
+    if not change:
+        place = home_for(repo) / f"{re.sub(r'[^a-zA-Z0-9.-]+', '-', branch)}.evidence" / "review"
+        place.mkdir(parents=True, exist_ok=True)
+        return {"agreed": "Nobody agreed to this with Steno. Go by the request you were given. This review is advice, and isn't saved.",
+                "base": base_of(repo, branch), "commit": git(repo, "rev-parse", f"refs/heads/{branch}"), "questions": questions(facts_of(None, repo, branch)), "save_proof_in": str(place)}
+    if not change.proof("Test"):
+        raise StoreError(f"The change is still in {change.phase}. It's reviewed once 'tested' has passed for the newest commit.")
+    name = name_of(repo)
+    place = folder(change, name, "review")
+    place.mkdir(parents=True, exist_ok=True)
+    return {"change": change.id, "title": change.title, "request": change.proof("Request")["request"], "agreed": {k: v for k, v in change.proof("Plan").items() if k != "reasons"},
+            "tests": change.proof("Test")["checks"], "commits": {n: {"path": p["path"], "base": change.base(n), "commit": change.tips()[n]} for n, p in change.places.items()},
+            "extra_testing": extra(change), "questions": questions(facts_of(change)), "save_proof_in": str(place)}
+
+
+def finish_review(repo, branch, commit, result, untested, confidence, summary, answers=None, **topics):
+    repo, answers = repository(repo), answers or {}
+    change, tip = Change.find(repo, branch), git(repo, "rev-parse", f"refs/heads/{branch}")
+    short = [t for t in TOPICS if len(topics.get(t, "").split()) < 3]
+    if short:
+        raise StoreError(f"Every review needs a short line, with a reason, on: {', '.join(short)}.")
+    if commit != tip:
+        raise StoreError(f"The branch is at {tip}, not {commit}. Review the newest commit.")
+    if confidence.split()[0].strip(".,:").lower() not in ("high", "medium", "low"):
+        raise StoreError("Start confidence with high, medium or low.")
+    found = facts_of(change, repo, branch)
+    if not change:
+        return {"saved": False, "result": result, "rating": decide(found, answers) if result == "passed" else "not rated, it failed"}
+    place = folder(change, name_of(repo), "review")
+    ran = logs(place, tip)
+    if result == "passed" and not any(code == 0 for _, _, code in ran):
+        raise StoreError(f"No saved check in {place} passed on this commit with a clean folder. Run one with run-check.sh.")
+    review = {**topics, "untested": untested, "confidence": confidence, "summary": summary, "proof": str(place), **({"answers": answers} if answers else {})}
+    if result == "failed":
+        save(change, "Review", review, "failed")
+        return {"saved": True, "result": "failed", "next": stuck(change) or "It goes back to be fixed."}
+    rating = decide(found, answers, floor=change.proof("Plan")["rating"])
+    if rating["extra_testing"] and not any(s.startswith("break") for s, _, _ in ran) and not any(": break" in c["name"] or "/break" in c["proof"] for c in change.proof("Test")["checks"]):
+        raise StoreError("This change needs extra testing, and nobody has tried to break it. Save real attempts as steps whose names start with 'break', then finish again.")
+    save(change, "Review", review)
+    save(change, "Classify", {"rating": rating["rating"], "reasons": rating["reasons"] or "No rule was set off.", "extra_testing": rating["extra_testing"], "could_merge_alone": rating["could_merge_alone"]})
+    change.set(needs_you="")
+    return {"saved": True, "result": "passed", "rating": shown(rating), "next": "The pull request can be opened."}
+
+
+def shown(rating):
+    """While the rules are being tried out, the person makes their own call before anyone shows them the rating."""
+    return rating if Settings().every("show-rating") == ["yes"] else "Saved, and hidden until the person has made their own call with 'hand_over'."
+
+
+def hand_over(change, decision, reason, call=None):
+    change = one(change)
+    if decision == "dropped":
+        change.set(closed="dropped", needs_you="")
+        return {"saved": True, "closed": "dropped"}
+    stop = change.stop_pull_request()
+    if stop:
+        raise StoreError(f"It can't be handed over: {stop}")
+    if not call:
+        raise StoreError("Ask how closely they think it needed looking at: low, medium or high.")
+    rating = change.proof("Classify")
+    save(change, "Hand over", {"decision": decision, "reason": reason, "call": call, "rating": rating["rating"]}, "failed" if decision == "sent back" else "passed")
+    change.set(closed="merged" if decision == "merged" else "", needs_you="")
+    gap = RATINGS.index(rating["rating"]) - RATINGS.index(call)
+    return {"saved": True, "steno_rated_it": rating, "compared": "the same" if not gap else "Steno was more careful" if gap > 0 else
+            "Steno rated it too low, which is the serious mistake. Suggest one fix: to the area map first, or else a rule",
+            "next": "Closed." if decision == "merged" else "Fix it, commit, and call 'built' again. If the plan changes, call 'agree' again."}
+
+
+def describe(change):
+    now = change.phase
+    asks = change.value("needs_you") or ("Merge it or send it back" if now == "Hand over" and change.value("pull_request") else "nothing")
+    return {"change": change.id, "title": change.title, "phase": f"{phases.NAMES.index(now) + 1} of {len(phases.NAMES)}, {now}", "needs_you": asks,
+            "where": {n: p["branch"] for n, p in change.places.items()}}
+
+
+def status(change=None, needs_you=None):
+    if change is None:
+        return {"open": [describe(c) for home in homes() for c in Change.open(home)]}
+    change = one(change)
+    if needs_you is not None:
+        change.set(needs_you=" ".join(needs_you.split()))
+    return {**describe(change), "phases": dict(phases.overview(change.db, change.id, change.tips())), "plan": change.proof("Plan") or "not agreed yet"}
+
+
+def guarded(call):
+    """Turns every mistake the caller can fix into the same kind of error."""
+    def run(**given):
+        try:
+            return call(**given)
+        except (PhaseError, RuleError, facts.FactsError) as error:
+            raise StoreError(str(error))
+    return run
+
+
+CALLS = {f.__name__: guarded(f) for f in (request, understand, agree, built, tested, start_review, finish_review, hand_over, status)}

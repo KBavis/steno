@@ -1,8 +1,8 @@
 """The gates a change goes through. Part of the guard, so Claude Code runs them before each tool call.
 
-1. No edits or commits until the person has agreed to the change on this branch.
-2. No pull request until the checker agent has passed its newest commit.
-3. A file on the risky list needs an agreement that says risky.
+1. No edits or commits until the person has agreed to the plan for this branch.
+2. No pull request until every phase before Hand over has proof for the newest commit.
+3. A dangerous file the plan didn't name needs a new agreement.
 """
 import re
 import sys
@@ -10,9 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gates"))
 from answers import READERS, deny  # noqa: E402
-from change import Change, branch_of, every, git, top  # noqa: E402
+from change import ROOT, Change, branch_of, git, name_of, top  # noqa: E402
 
 CHECKER = "steno:checker"
+OURS = ("guardrails/gates", "guardrails/phases", "guardrails/classification", "context-layer/tools", "context-layer/database")
 PULL_REQUEST = re.compile(r"(^|/)(pulls|merge_requests)/?$")
 
 
@@ -38,12 +39,10 @@ class Gate:
 
     def gate_change(self, repo, path=None):
         change = Change.find(repo, branch_of(repo))
-        reason = change.stop_editing(path) if change else Change.new(repo, branch_of(repo), "").stop_editing()
+        reason = change.stop_editing(name_of(repo), path) if change else \
+            "nobody has asked for a change on this branch. Start with 'request', then 'understand', then 'agree'."
         if reason:
             deny(reason)
-        if change.phase == "Decide":  # Sent back, or still being worked on.
-            change.data["phase"] = "Build"
-            change.save()
 
     def gate_command(self, program, args):
         words = [a for a in args if not a.startswith("-")]
@@ -59,7 +58,7 @@ class Gate:
             named = [w.split(":")[-1].replace("refs/heads/", "").lstrip("+") for w in words[2:]] or [branch_of(repo)]
             for branch in named:
                 change = Change.find(repo, branch_of(repo) if branch in ("HEAD", "@") else branch)
-                if change and change.pull_request:
+                if change and change.value("pull_request") and not change.value("closed"):
                     self.gate_pull_request(change)
         text = " ".join(args)
         if (program, *words[:2]) in (("gh", "pr", "create"), ("gh", "pr", "new"), ("glab", "mr", "create"), ("glab", "mr", "new")) \
@@ -73,15 +72,13 @@ class Gate:
             self.gate_new_pull_request(head and head[1])
 
     def is_state(self, word):
-        if not re.search(r"steno|gates|\.git|store\.py|server\.py|tools\.py", word) and not self.org:
+        if not re.search(r"steno|gates|\.git|\.py$", word) and not self.org:
             return False
         path = self.path(word.split("=", 1)[-1])
-        here = Path(__file__).resolve()
-        if path in (here, here.with_name("tools.py"), here.with_name("change.py"),
-                    here.parents[2] / "context-layer/tools/store.py", here.parents[2] / "context-layer/tools/server.py"):
+        if path.suffix == ".py" and path.parent in [ROOT / p for p in OURS]:
             return True
         if any(p.endswith(".evidence") for p in path.parts):
-            return False
+            return path.suffix == ".log"  # Written only by run-check.sh.
         home = self.org / "gates" if self.org else None
         return bool(home and (path == home or home in path.parents)) or re.search(r"\.git/steno(/|$)", path.as_posix()) is not None
 
@@ -90,14 +87,13 @@ class Gate:
         branch = (head or "").split(":")[-1] or (repo and branch_of(repo))
         change = Change.find(repo, branch) if repo and branch else None
         if not change and branch:  # Started from another folder, or by a tool that only names the repository.
-            places = [self.org / "gates"] if self.org else []
-            matches = [c for p in places for c in every(p) if c.branch == branch and (not repo_name or c.repo.endswith(repo_name))]
+            matches = [c for c in Change.open(self.org / "gates" if self.org else None) for name, place in c.places.items()
+                       if place["branch"] == branch and (not repo_name or name.endswith(repo_name))]
             change = matches[-1] if matches else None
         if not change:
-            deny("nobody has agreed to this change, and it hasn't been checked. Play it back, then ask with the 'agree' tool.")
+            deny("Steno knows no change on this branch. Start with 'request'.")
         self.gate_pull_request(change)
-        change.data["pull_request"] = True
-        change.save()
+        change.set(pull_request=1)
 
     def gate_pull_request(self, change):
         reason = change.stop_pull_request()
@@ -105,7 +101,7 @@ class Gate:
             deny(reason)
 
     def gate_tool(self, tool, given):
-        if re.search(r"steno__(start|finish)_check$", tool) and self.agent != CHECKER:
-            deny("only the checker agent can check a change. Start the 'checker' agent.")
+        if re.search(r"steno__(start|finish)_review$", tool) and self.agent != CHECKER:
+            deny("only the checker agent can review a change. Start the 'checker' agent.")
         if re.search(r"create_(pull|merge)_request$", tool):
             self.gate_new_pull_request(given.get("head") or given.get("source_branch"), (given.get("repo") or "").lower())

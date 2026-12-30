@@ -43,4 +43,4 @@ results="$here/${private:+private/$private/}results/$(date +%Y-%m-%d-%H%M%S)"
 claude plugin eval "$tmp/plugin" --mocks off --output-dir "$results" \
   --scaffold --trust-plugin --no-publish --ablation none -j 4 --max-cost-usd "${MAX_COST_USD:-10}" \
   ${pick[@]+"${pick[@]}"} "$@" --allow-tools Write Edit "Bash(node:*)" "Bash(git:*)" "Bash(bash:*)" "Bash(python3:*)" \
-  mcp__plugin_steno_steno__{search,read,gaps,status,start_check,finish_check}
+  mcp__plugin_steno_steno__{search,read,gaps,status,request,understand,built,tested,start_review,finish_review}

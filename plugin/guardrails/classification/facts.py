@@ -42,7 +42,7 @@ def changed(repo, base, tip):
         body = re.split(r"^@@.*$", text, flags=re.M)[1:]
         lines = [line for part in body for line in part.splitlines()]
         files.append({"path": path, "status": status[0], "added": [x[1:] for x in lines if x.startswith("+")],
-                      "removed": [x[1:] for x in lines if x.startswith("-")], "plain": bool(body)})
+                      "removed": [x[1:] for x in lines if x.startswith("-")], "plain": bool(body), "binary": not body and "\nBinary files " in text})
     return files
 
 

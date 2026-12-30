@@ -48,6 +48,11 @@ VERSIONS = [(
         fix TEXT NOT NULL DEFAULT '',
         link TEXT NOT NULL DEFAULT '',
         area TEXT REFERENCES areas(name) ON DELETE SET NULL ON UPDATE CASCADE)""",
+), (
+    "ALTER TABLE changes ADD COLUMN closed TEXT NOT NULL DEFAULT ''",  # Empty while open, then 'merged' or 'dropped'.
+    "ALTER TABLE changes ADD COLUMN needs_you TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE changes ADD COLUMN pull_request INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE change_repositories ADD COLUMN path TEXT NOT NULL DEFAULT ''",
 )]
 
 
@@ -68,6 +73,8 @@ class Database:
             raise
 
     def update(self):
+        if self.link.execute("PRAGMA user_version").fetchone()[0] == len(VERSIONS):
+            return
         with self.writing():
             version = self.link.execute("PRAGMA user_version").fetchone()[0]
             if version > len(VERSIONS):

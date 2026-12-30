@@ -21,7 +21,7 @@ One small MCP server, the standard way to give an agent tools, is the way in for
 | `gaps` | Lists, adds, and closes gaps | Closing one needs the entry that fills it |
 | `confirm` | Marks one or more entries as checked by a person | Asks the person before it runs, as does changing the settings or summary page |
 
-Four more tools move a change along: `agree`, `status`, `start_check`, and `finish_check`. See [Gates](../plugin/guardrails/gates/README.md).
+Nine more tools move a change through its phases. See [Gates](../plugin/guardrails/gates/README.md).
 
 Code, tickets, and cloud settings are read with their own tools, not through these. People can open and correct the files directly.
 
@@ -48,7 +48,7 @@ The four pillars belong to the whole organization, not to one repository. Only s
     decisions/          decisions that reach beyond one project
     incidents/          what happened, the cause, and the fix
     changes/            work that isn't part of a project
-  gates/                what was agreed and checked for each change, written only by the tools
+  gates/                the database with every change and its proof, written only by the tools
   repos/                copies of the organization's repositories, for agents to read and never change
 ```
 

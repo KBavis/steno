@@ -1,33 +1,27 @@
 # Gates
 
-Checks that run before each tool call and hold a change to its order, in every permission mode. **They stop ordinary mistakes, not an agent that works around them.**
+What a change can't get past, and the tools that move it along. The [phases](../phases/README.md) say what each one must prove.
 
-| Gate | What it holds |
+**Held by code, before each tool call:**
+
+1. No edits or commits on a branch until the person has agreed to its plan.
+2. No pull request, and no push to an open one, until every phase before Hand over has proof for the newest commit.
+3. A dangerous file the plan didn't name needs a new agreement: sign-in and access, the database, how it's released, or the organization's own list.
+4. Only the `checker` agent can review, and it can't edit what it reviews.
+5. After three failures, no more edits until the person agrees how to go on.
+
+**Held by the tools:** every changed file outside the plan is explained, checks count only when `run-check.sh` saved them for the exact commit, a likely key in the code fails, and a change that needs extra testing isn't rated until someone has tried to break it.
+
+| File | What it does |
 |---|---|
-| **Agree** | No edits or commits on a branch until the person says yes to that change. Claude Code asks them, even when other prompts are turned off. If nobody can answer, the answer is no |
-| **Pull request** | None until the checker agent has passed the newest commit, with a saved test run of exactly that commit. New commits need a new check before they're pushed to an open pull request |
-| **Always covered** | Every check has a line on privacy, security, reliability, performance, and what couldn't be tested. If one is missing, there's no pull request |
-| **Risky** | If a change turns out to be risky, the person has to agree to it as risky. It never goes back to simple |
-| **Stuck** | After three failed checks in a row, work stops until the person decides |
+| `change.py` | Reads one change, and says why it can't move on |
+| `gate.py` | The gates, run by the [guard](../permissions/README.md) |
+| `tools.py` | The nine tools |
 
-A gate can tell that a line is there, not that it's good. [Evals](../evals/SKILL.md) test that.
+Changes and their proof are in `gates/steno.db` in the organization's folder, or in the repository's `.git/steno` if there's none. Agents can read the saved checks but not change them.
 
-## Risky files
+**The rating is hidden at first.** The person makes their own call with `hand_over`, and then sees how Steno rated it. Once they trust it, `- **show-rating:** yes` in `settings.md` shows it right away.
 
-List file patterns in `settings.md`, such as `- **risky-files:** auth/*; *.sql`. Changing one always needs a risky yes. Without the line, only the [rules](../classification/risk-rules.md) decide.
+**Settings:** `required-checks` under a system lists commands that must run on every change there, separated by `;`.
 
-## Where it's kept
-
-Each change has a small file in `gates/` in the organization folder, or in the repository's `.git/steno/` if there's no such folder. The tools write it, and agents can't edit it with their normal tools. The record a person reads is in `history/changes/`.
-
-## What they can't stop
-
-- A script or a disguised command that edits files, changes that small file, or opens a pull request.
-- Files changed by a command. The change is only stopped when it's committed.
-- Anyone who turns the plugin off.
-
-For real locks, use the code host: branch protection, required checks, and a separate login for agents. [Permissions](../permissions/README.md) lists them.
-
-## Tests
-
-`python3 -m unittest discover plugin/guardrails/gates`
+**It isn't a security boundary.** An agent that really tried could fake a yes or a saved check. Locks that hold belong outside the agent's reach: required checks on the repository, a separate login for agents, and no production logins.

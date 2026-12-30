@@ -26,6 +26,14 @@ class Settings:
                   for v in line.split(";")]
         return [v for v in values if v and v.lower() not in ("none", "unknown")]
 
+    def for_repo(self, name, repo):
+        """All the values of a list setting, from every system that has this repo."""
+        repo, found = tidy(repo), []
+        for part in self.parts[1:]:
+            if any(same(repo, tidy(r)) for line in part.get("repos", []) for r in line.split(",")):
+                found += [v.strip().strip("`") for line in part.get(name, []) for v in line.split(";")]
+        return [v for v in found if v and v.lower() not in ("none", "unknown")]
+
     def may_merge(self, repo):
         """True only if every system that has this repo says yes."""
         repo = tidy(repo)
